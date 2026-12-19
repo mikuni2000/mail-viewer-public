@@ -1,0 +1,109 @@
+name: AWS ECS Start (Deploy)
+
+on:
+  workflow_run:
+    workflows: ["AWS CI"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      auto_stop_seconds:
+        description: "自動停止までの秒数 (1800 = 30分)"
+        required: false
+        default: "1800"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  start:
+    name: Start ECS Task
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    env:
+      ECS_CLUSTER: mail-viewer-cluster
+      ECS_TASK_DEFINITION: mail-viewer
+      ECS_CONTAINER_NAME: mail-viewer
+      AUTO_STOP_SECONDS: ${{ inputs.auto_stop_seconds || '1800' }}
+      SUBNET_NAME_PATTERN: mail-viewer-public-*
+      SECURITY_GROUP_NAME: mail-viewer-ecs-sg
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION || 'ap-northeast-1' }}
+
+      - name: Stop existing running tasks (if any)
+        run: |
+          TASK_ARNS=$(aws ecs list-tasks \
+            --cluster "$ECS_CLUSTER" \
+            --family "$ECS_TASK_DEFINITION" \
+            --desired-status RUNNING \
+            --query "taskArns[]" \
+            --output text)
+
+          if [ -n "$TASK_ARNS" ]; then
+            echo "Stopping existing tasks: $TASK_ARNS"
+            for arn in $TASK_ARNS; do
+              aws ecs stop-task \
+                --cluster "$ECS_CLUSTER" \
+                --task "$arn" \
+                --reason "Restarting via GitHub Actions ECS Start (Deploy)" >/dev/null
+            done
+            echo "Waiting for existing tasks to stop..."
+            aws ecs wait tasks-stopped \
+              --cluster "$ECS_CLUSTER" \
+              --tasks $TASK_ARNS
+          else
+            echo "No existing running tasks found."
+          fi
+
+      - name: Lookup Subnets and Security Group
+        id: net
+        run: |
+          SUBNETS=$(aws ec2 describe-subnets \
+            --filters "Name=tag:Name,Values=$SUBNET_NAME_PATTERN" \
+            --query "Subnets[].SubnetId" \
+            --output text | tr '\t' ',')
+          SG=$(aws ec2 describe-security-groups \
+            --filters "Name=group-name,Values=$SECURITY_GROUP_NAME" \
+            --query "SecurityGroups[0].GroupId" \
+            --output text)
+
+          if [ -z "$SUBNETS" ] || [ -z "$SG" ] || [ "$SG" = "None" ]; then
+            echo "Failed to resolve subnets ($SUBNETS) or security group ($SG)"
+            exit 1
+          fi
+
+          echo "subnets=$SUBNETS" >> "$GITHUB_OUTPUT"
+          echo "sg=$SG" >> "$GITHUB_OUTPUT"
+
+      - name: Run ECS Task
+        run: |
+          OVERRIDES=$(jq -nc \
+            --arg name "$ECS_CONTAINER_NAME" \
+            --arg val "$AUTO_STOP_SECONDS" \
+            '{containerOverrides:[{name:$name,environment:[{name:"AUTO_STOP_SECONDS",value:$val}]}]}')
+
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --task-definition "$ECS_TASK_DEFINITION" \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ steps.net.outputs.subnets }}],securityGroups=[${{ steps.net.outputs.sg }}],assignPublicIp=ENABLED}" \
+            --overrides "$OVERRIDES" \
+            --query "tasks[0].taskArn" \
+            --output text)
+
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "Failed to start ECS task."
+            exit 1
+          fi
+
+          echo "Started ECS task: $TASK_ARN (AUTO_STOP_SECONDS=$AUTO_STOP_SECONDS)"

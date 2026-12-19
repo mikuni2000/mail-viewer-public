@@ -1,0 +1,566 @@
+/* ============================================================================
+   メール作成・送信コンポーザー (PC版モーダル＋最小化 / スマホ版全画面)
+   ============================================================================ */
+.compose-pc-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 950;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+
+.compose-mobile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: contain;
+}
+
+.compose-window {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.compose-window.pc {
+  width: min(760px, 94vw);
+  height: min(680px, 88vh);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 35px rgba(0, 0, 0, 0.3);
+}
+
+.compose-window.mobile {
+  width: 100%;
+  height: 100%;
+}
+
+.compose-window.dragging {
+  outline: 2px dashed var(--compose-accent);
+  outline-offset: -4px;
+}
+
+.compose-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-secondary, rgba(0, 0, 0, 0.03));
+  gap: 8px;
+}
+
+.compose-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.compose-header-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.compose-from-badge {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.compose-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.compose-icon-btn:hover:not(:disabled) {
+  background-color: rgba(128, 128, 128, 0.15);
+}
+
+.compose-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+  font-size: 0.85rem;
+}
+
+.compose-error-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.compose-meta-fields {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.compose-to-wrapper {
+  display: flex;
+  align-items: flex-start;
+  padding-right: 8px;
+}
+
+.compose-to-wrapper .compose-field-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.compose-cc-toggle {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  padding: 10px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.compose-cc-toggle:hover {
+  color: var(--compose-accent-text);
+}
+
+.compose-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--border-color);
+  min-height: 38px;
+}
+
+.compose-field-row:last-child {
+  border-bottom: none;
+}
+
+.compose-field-label {
+  width: 42px;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.compose-chip-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  cursor: text;
+}
+
+.compose-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: var(--compose-accent-soft);
+  border: 1px solid var(--compose-accent-border);
+  color: var(--compose-accent-text);
+  font-size: 0.82rem;
+  max-width: 100%;
+}
+
+.compose-chip.invalid {
+  background-color: rgba(239, 68, 68, 0.16);
+  border: 1px solid #ef4444;
+  color: #ef4444;
+}
+
+.compose-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-chip-remove {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.compose-chip-input,
+.compose-subject-input {
+  flex: 1;
+  min-width: 120px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  padding: 4px 0;
+  outline: none;
+}
+
+.compose-body-wrapper {
+  flex: 1;
+  display: flex;
+  min-height: 160px;
+}
+
+.compose-body-textarea {
+  flex: 1;
+  width: 100%;
+  border: none;
+  resize: none;
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  font-family: inherit;
+  outline: none;
+}
+
+.compose-attachments-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-color);
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.compose-attachment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--bg-secondary, rgba(128, 128, 128, 0.1));
+  border: 1px solid var(--border-color);
+  font-size: 0.8rem;
+  max-width: 240px;
+}
+
+.compose-attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-attachment-size {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.compose-attachment-remove {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color);
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.compose-footer-left,
+.compose-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.compose-footer .btn {
+  white-space: nowrap;
+}
+
+.compose-window.mobile .compose-field-row {
+  padding: 4px 10px;
+}
+
+.compose-window.mobile .compose-chip-input,
+.compose-window.mobile .compose-subject-input {
+  min-width: 60px;
+}
+
+.compose-window.mobile .compose-footer {
+  padding: 8px 10px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.compose-window.mobile .compose-footer-left,
+.compose-window.mobile .compose-footer-right {
+  gap: 4px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.compose-window.mobile .compose-footer .btn {
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+
+.compose-minimized-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 16px;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--compose-accent);
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  padding: 6px 10px;
+  max-width: 340px;
+}
+
+.compose-minimized-restore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+  text-align: left;
+  padding: 2px 4px;
+}
+
+.compose-minimized-badge {
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--compose-accent-soft);
+  color: var(--compose-accent-text);
+  flex-shrink: 0;
+}
+
+.compose-minimized-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compose-minimized-to {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.compose-minimized-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.compose-send-btn {
+  background-color: var(--compose-accent);
+  border: 1px solid var(--compose-accent);
+  color: #ffffff;
+}
+
+.compose-send-btn:hover:not(:disabled) {
+  background-color: var(--compose-accent-hover);
+  border-color: var(--compose-accent-hover);
+}
+
+.compose-more-btn {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  margin: 0;
+  border: none;
+  border-radius: 6px;
+  background-color: var(--compose-accent-soft);
+  color: var(--compose-accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.compose-more-btn:hover {
+  background-color: var(--compose-accent);
+  color: #ffffff;
+}
+
+.compose-top-btn,
+.mobile-compose-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.compose-top-btn {
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.mobile-compose-header-btn {
+  height: 30px;
+  width: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.compose-top-btn:hover:not(:disabled),
+.mobile-compose-header-btn:hover {
+  background-color: var(--bg-hover);
+  border-color: #94a3b8;
+  color: var(--text-primary);
+}
+
+.compose-top-btn:focus,
+.compose-top-btn:focus-visible,
+.mobile-compose-header-btn:focus,
+.mobile-compose-header-btn:focus-visible {
+  border-color: var(--focus-border, #1d4ed8);
+  box-shadow: 0 0 0 2px var(--focus-ring, rgba(29, 78, 216, 0.25));
+  outline: none;
+}
+
+.modal-close-icon-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-close-icon-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* ============================================================================
+   文字サイズ「小」時のメール一覧コンパクト表示（PC / モバイル共通）
+   ============================================================================ */
+html[data-font-size="small"] .mail-item {
+  padding: 5px 12px;
+  gap: 8px;
+}
+
+@container mail-list (min-width: 640px) {
+  html[data-font-size="small"] .mail-item {
+    padding: 4px 12px;
+  }
+}
+
+html[data-font-size="small"] .mail-item-header {
+  margin-bottom: 1px;
+}
+
+html[data-font-size="small"] .mobile-mail-card {
+  padding: 7px 12px;
+  gap: 8px;
+}
+
+html[data-font-size="small"] .mobile-card-row1 {
+  margin-bottom: 1px;
+}
+
+html[data-font-size="small"] .avatar-checkbox-container {
+  width: 34px;
+  height: 34px;
+  margin: -2px 0 -2px -2px;
+}
+
+html[data-font-size="small"] .avatar-checkbox-container .mail-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+html[data-font-size="small"] .avatar-checkbox-container .mail-avatar svg {
+  width: 15px;
+  height: 15px;
+}
+
+html[data-font-size="small"] .avatar-checkbox-badge {
+  width: 15px;
+  height: 15px;
+  right: 0;
+  bottom: 0;
+}
+
+html[data-font-size="small"] .avatar-checkbox-badge input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+}
+
+
+
+

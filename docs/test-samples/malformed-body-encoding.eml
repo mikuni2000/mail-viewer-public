@@ -1,0 +1,22 @@
+From: Broken Mail <broken@example.com
+To: user@example.com
+Subject: [Resilience Test] =?UNKNOWN-CHARSET?B?invalid_base64_@@@?= Malformed Body
+Date: Invalid-Date-Format-9999
+Message-ID: <malformed-body-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="broken-boundary-001"
+
+--broken-boundary-001
+Content-Type: text/html; charset=ISO-2022-JP-INVALID
+Content-Transfer-Encoding: base64
+
+SGVsbG8=!!!INVALID_BASE64_DATA###
+<div><p><b>閉じタグが壊れたHTMLテスト<img src="broken
+
+--broken-boundary-001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+Broken quoted-printable =ZZ =99 end of line =
+
+-- Missing closing boundary on purpose!

@@ -1,0 +1,32 @@
+# Git and IDE
+.git
+.gitignore
+.github
+.vscode
+.idea
+*.iml
+
+# Build Artifacts
+target/
+build/
+*.class
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Logs and Temp
+*.log
+app.log
+logs/
+temp/
+tmp/
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Documentation and Scratch
+docs/
+*.md
