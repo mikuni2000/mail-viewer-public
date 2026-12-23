@@ -14,7 +14,7 @@ RUN npm run build
 # ==============================================================================
 # Stage 2: Backend Build (Spring Boot Gradle Package)
 # ==============================================================================
-FROM eclipse-temurin:25.0.5_8-jdk@sha256:884a2f8692cc1e2c7e21f95914adf0ae0eafee9a7eb663a12169cc44468256ec AS backend-builder
+FROM eclipse-temurin:27.0.1.1_4-jdk@sha256:aa7488aba88894cbf34bd8f278353741e7382aaa8e53599a21b74dde45bf5351 AS backend-builder
 WORKDIR /app
 
 # gradle-wrapper.jar がリポジトリに含まれないため Gradle 9.1.0 をインストール
@@ -40,7 +40,7 @@ RUN gradle bootJar --no-daemon
 # ==============================================================================
 # Stage 3: Production Runtime (軽量 JRE 25 + Spring Boot AppCDS)
 # ==============================================================================
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runner
+FROM eclipse-temurin:27.0.1.1_4-jre-alpine@sha256:51f686a5322c0b762dff27e8e94b4b6582d7e71321d3a23b1f3c53b4078aabc5 AS runner
 WORKDIR /app
 
 # セキュリティのための非rootユーザー実行
