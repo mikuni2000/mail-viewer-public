@@ -1,0 +1,46 @@
+name: AWS ECS Stop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  stop:
+    name: Stop ECS Tasks
+    runs-on: ubuntu-latest
+    env:
+      ECS_CLUSTER: mail-viewer-cluster
+      ECS_TASK_DEFINITION: mail-viewer
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION || 'ap-northeast-1' }}
+
+      - name: Stop running ECS tasks
+        run: |
+          TASK_ARNS=$(aws ecs list-tasks \
+            --cluster "$ECS_CLUSTER" \
+            --family "$ECS_TASK_DEFINITION" \
+            --desired-status RUNNING \
+            --query "taskArns[]" \
+            --output text)
+
+          if [ -z "$TASK_ARNS" ]; then
+            echo "No running ECS tasks found."
+            exit 0
+          fi
+
+          echo "Stopping tasks: $TASK_ARNS"
+          for arn in $TASK_ARNS; do
+            aws ecs stop-task \
+              --cluster "$ECS_CLUSTER" \
+              --task "$arn" \
+              --reason "Stopped manually via GitHub Actions ECS Stop" >/dev/null
+          done
+
+          echo "Stop request sent for all ECS tasks."

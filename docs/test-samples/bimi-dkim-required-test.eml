@@ -1,0 +1,23 @@
+Return-Path: <bimi-test@example.com>
+Authentication-Results: example.com;
+    spf=pass smtp.mailfrom=bimi-test@example.com;
+    dkim=none;
+    dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.com;
+    bimi=pass header.d=example.com header.selector=default
+BIMI-Location: v=BIMI1; l=https://example.com/bimi-logo.svg;
+From: "BIMI DKIM Test" <bimi-test@example.com>
+To: "Mail Viewer User" <user@example.com>
+Subject: [Security Test] BIMI Requires DKIM Pass Verification
+Date: Mon, 16 Nov 2026 14:40:00 +0900
+Message-ID: <bimi-dkim-required-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+これは BIMI ロゴ表示に DKIM=PASS が必須であることを確認するためのテスト用メールです。
+
+このメールには BIMI-Location ヘッダーが含まれており、SPF=PASS・DMARC=PASS・BIMI=PASS ですが、
+DKIM が dkim=none（または未署名）になっています。
+
+そのため、BIMI ロゴが表示されない（bimiLogoUrl が無効化される）ことを確認してください。
+（※ Authentication-Results の authserv-id はご使用のサーバーの IMAP_AUTHSERV_ID / IMAP_HOST に合わせてテストしてください）

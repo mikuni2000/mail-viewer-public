@@ -1,0 +1,47 @@
+Return-Path: <spoofed@example.com>
+Authentication-Results: fake-relay.attacker.example;
+    dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.com;
+    spf=pass smtp.mailfrom=spoofed@example.com;
+    dkim=pass header.d=example.com header.s=selector1
+Received-SPF: pass (fake-relay.attacker.example: domain of spoofed@example.com designates 192.0.2.1 as permitted sender)
+From: "Spoofed Sender" <spoofed@example.com>
+To: "Mail Viewer User" <user@example.com>
+Subject: [Security Test] Spoofed dmarc=pass Header Verification
+Date: Mon, 16 Nov 2026 14:35:00 +0900
+Message-ID: <dmarc-spoof-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="boundary-dmarc-spoof-001"
+
+--boundary-dmarc-spoof-001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+これは偽装された Authentication-Results (dmarc=pass) ヘッダーに対する検証テスト用メールです。
+信頼できない authserv-id (fake-relay.attacker.example) が書かれているため、
+DMARC PASS として扱われず、未検証（警告・外部画像ブロック）になれば正常です。
+
+--boundary-dmarc-spoof-001
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Spoofed DMARC Test</title>
+</head>
+<body>
+  <h2>DMARC 偽装ヘッダー検証テスト</h2>
+  <p>このメールには送信者側が埋め込んだ偽の <code>Authentication-Results: fake-relay.attacker.example; dmarc=pass</code> ヘッダーが含まれています。</p>
+  <ul>
+    <li>ヘッダー上の認証結果が <strong>PASS（緑）にならず、未検証扱い</strong> になっていれば正常です。</li>
+    <li>以下の外部画像が <strong>自動で読み込まれず、画像ブロックの警告バナーが表示</strong> されていれば正常です。</li>
+  </ul>
+  <p>
+    外部画像テスト:
+    <img src="https://example.com/tracking-pixel.png" alt="外部画像（ブロックされるべき）" width="120" height="40">
+  </p>
+</body>
+</html>
+
+--boundary-dmarc-spoof-001--
