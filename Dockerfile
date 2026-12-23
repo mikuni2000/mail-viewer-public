@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: Frontend Build (Next.js SSG Export)
 # ==============================================================================
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS frontend-builder
+FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json frontend/.npmrc ./
