@@ -30,7 +30,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.session:spring-session-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-mail")
-    implementation("org.jsoup:jsoup:1.18.1")
+    implementation("org.jsoup:jsoup:1.24.1")
     implementation("com.google.auth:google-auth-library-oauth2-http:1.33.1")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
