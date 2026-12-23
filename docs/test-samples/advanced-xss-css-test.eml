@@ -1,0 +1,53 @@
+From: "Security Test" <security-test@example.com>
+To: "Mail Viewer User" <user@example.com>
+Subject: [Security Test] Advanced Obfuscated XSS & CSS Injection
+Date: Mon, 16 Nov 2026 14:55:00 +0900
+Message-ID: <advanced-xss-css-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="boundary-adv-xss-001"
+
+--boundary-adv-xss-001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+HTMLエンティティによる難読化 XSS、CSS 外部URL読み込み、<base> タグによるリンク乗っ取りの検証用メールです。
+
+--boundary-adv-xss-001
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <base href="https://evil.example/hijack/">
+  <title>Advanced XSS & CSS Test</title>
+  <style>
+    .bg-tracker {
+      width: 120px;
+      height: 40px;
+      background-image: url('https://example.com/css-tracking.png');
+      border: 1px solid #999;
+    }
+  </style>
+</head>
+<body>
+  <h2>難読化 XSS / CSS インジェクション / base タグテスト</h2>
+
+  <h3>1. 数値文字参照による javascript: 難読化</h3>
+  <p><a href="&#106;&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;:alert('XSS: entity javascript!')">Entity Obfuscated Link</a></p>
+  <p><a href="&#x6a;&#x61;&#x76;&#x61;&#x73;&#x63;&#x72;&#x69;&#x70;&#x74;:alert('XSS: hex entity javascript!')">Hex Entity Obfuscated Link</a></p>
+
+  <h3>2. CSS background-image / inline style トラッキング</h3>
+  <div class="bg-tracker">CSS class background</div>
+  <div style="background: url('https://example.com/inline-css-tracking.png'); padding: 8px;">Inline style background</div>
+
+  <h3>3. img srcset / picture による外部通信</h3>
+  <img srcset="https://example.com/srcset-1x.png 1x, https://example.com/srcset-2x.png 2x" alt="srcsetテスト">
+
+  <h3>4. base タグによる相対リンク乗っ取り確認</h3>
+  <p><a href="account/verify">相対パスリンク（evil.example へ飛ばないこと）</a></p>
+</body>
+</html>
+
+--boundary-adv-xss-001--
