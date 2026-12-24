@@ -1,0 +1,191 @@
+package com.example.mailapp.service
+
+import com.example.mailapp.client.MailAuthenticationException
+import com.example.mailapp.config.ImapProperties
+import com.example.mailapp.dto.SendMailRequest
+import jakarta.mail.AuthenticationFailedException
+import jakarta.mail.Message
+import jakarta.mail.MessagingException
+import jakarta.mail.Session
+import jakarta.mail.internet.MimeMessage
+import jakarta.mail.internet.MimeMultipart
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.mock.web.MockMultipartFile
+import java.nio.charset.StandardCharsets
+import java.util.Properties
+
+internal class SmtpMailServiceTest {
+
+    private fun createProps(): ImapProperties {
+        return ImapProperties().apply {
+            host = "imap.example.com"
+            port = 993
+            isSslEnable = true
+            smtpHost = "smtp.example.com"
+            smtpPort = 465
+        }
+    }
+
+    @Test
+    @DisplayName("SMTPS (465 SSL) のみ許可し、非SSLポートは拒否する")
+    fun validateSmtpSettingsRejectsNon465Port() {
+        val service = SmtpMailService(createProps(), ImapFolderSupport())
+        service.validateSmtpSettings("smtp.example.com", 465)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            service.validateSmtpSettings("smtp.example.com", 587)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            service.validateSmtpSettings("smtp.example.com", 25)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            service.validateSmtpSettings("", 465)
+        }
+    }
+
+    @Test
+    @DisplayName("SMTPS セッションが SSL 有効・STARTTLS 無効で構成される")
+    fun createSmtpsSessionForcesSsl() {
+        val service = SmtpMailService(createProps(), ImapFolderSupport())
+        val session = service.createSmtpsSession("smtp.example.com", 465)
+        val p = session.properties
+        assertEquals("smtps", p.getProperty("mail.transport.protocol"))
+        assertEquals("true", p.getProperty("mail.smtps.ssl.enable"))
+        assertEquals("false", p.getProperty("mail.smtps.starttls.enable"))
+        assertEquals("465", p.getProperty("mail.smtps.port"))
+    }
+
+    @Test
+    @DisplayName("テキストメールの MimeMessage が正しく構築される（In-Reply-To / References 含む）")
+    fun buildPlainTextMimeMessage() {
+        val props = createProps()
+        val service = SmtpMailService(props, ImapFolderSupport(props))
+        val session = Session.getInstance(Properties())
+        val req = SendMailRequest(
+            to = listOf("alice@example.org"),
+            cc = listOf("Bob <bob@example.org>"),
+            bcc = listOf("carol@example.org"),
+            subject = "テスト件名",
+            textBody = "こんにちは",
+            inReplyTo = "<orig-1@example.com>",
+            references = "<root@example.com> <orig-1@example.com>",
+            fromName = "送信者太郎"
+        )
+
+        val msg = service.buildMimeMessage(session, props.getServer(null), "sender@example.com", req, emptyList(), isDraft = false)
+        assertNotNull(msg.messageID)
+        assertEquals("テスト件名", msg.subject)
+        assertEquals(1, msg.getRecipients(Message.RecipientType.TO).size)
+        assertEquals(1, msg.getRecipients(Message.RecipientType.CC).size)
+        assertEquals(1, msg.getRecipients(Message.RecipientType.BCC).size)
+        assertEquals("<orig-1@example.com>", msg.getHeader("In-Reply-To")[0])
+        assertEquals("<root@example.com> <orig-1@example.com>", msg.getHeader("References")[0])
+        assertTrue(msg.from[0].toString().contains("sender@example.com"))
+    }
+
+    @Test
+    @DisplayName("HTML本文と添付ファイルを含む場合に multipart/mixed + alternative で構築され、script が除去される")
+    fun buildHtmlAndAttachmentMimeMessage() {
+        val props = createProps()
+        val service = SmtpMailService(props, ImapFolderSupport(props))
+        val session = Session.getInstance(Properties())
+        val req = SendMailRequest(
+            to = listOf("alice@example.org"),
+            subject = "HTML+添付",
+            htmlBody = "<p>Hello</p><script>alert(1)</script>"
+        )
+        val file = MockMultipartFile(
+            "files",
+            "../../evil/report.txt",
+            "text/plain",
+            "sample".toByteArray(StandardCharsets.UTF_8)
+        )
+
+        val msg = service.buildMimeMessage(session, props.getServer(null), "sender@example.com", req, listOf(file), isDraft = false)
+        assertTrue(msg.from[0].toString().contains("sender@example.com"))
+        val mixed = msg.content as MimeMultipart
+        assertEquals(2, mixed.count)
+        val altPart = mixed.getBodyPart(0).content as MimeMultipart
+        assertEquals(2, altPart.count)
+        val htmlStr = altPart.getBodyPart(1).content as String
+        assertTrue(htmlStr.contains("<p>Hello</p>"))
+        assertFalse(htmlStr.contains("<script>"))
+        val attachPart = mixed.getBodyPart(1)
+        assertEquals("report.txt", attachPart.fileName)
+    }
+
+    @Test
+    @DisplayName("ヘッダーインジェクション・不正アドレス・宛先空を拒否する")
+    fun rejectsHeaderInjectionAndInvalidAddresses() {
+        val props = createProps()
+        val service = SmtpMailService(props, ImapFolderSupport(props))
+        val session = Session.getInstance(Properties())
+
+        assertThrows(IllegalArgumentException::class.java) {
+            service.buildMimeMessage(
+                session, props.getServer(null), "sender@example.com",
+                SendMailRequest(to = listOf("a@example.com"), subject = "bad\r\nBcc: x@y.com"),
+                emptyList(), isDraft = false
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            service.buildMimeMessage(
+                session, props.getServer(null), "sender@example.com",
+                SendMailRequest(to = listOf("not-an-email"), subject = "ok"),
+                emptyList(), isDraft = false
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            service.buildMimeMessage(
+                session, props.getServer(null), "sender@example.com",
+                SendMailRequest(to = emptyList(), subject = "no recipient"),
+                emptyList(), isDraft = false
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("SMTP認証失敗時に MailAuthenticationException を送出する")
+    fun sendMailThrowsMailAuthenticationExceptionOnAuthFailure() {
+        val props = createProps()
+        val service = object : SmtpMailService(props, ImapFolderSupport(props)) {
+            override fun dispatchTransport(
+                session: Session,
+                smtpHost: String,
+                smtpPort: Int,
+                username: String,
+                password: String,
+                mimeMessage: MimeMessage
+            ) {
+                throw MessagingException("auth failed", AuthenticationFailedException("535"))
+            }
+        }
+        assertThrows(MailAuthenticationException::class.java) {
+            service.sendMail(
+                null,
+                "sender@example.com",
+                "wrong",
+                SendMailRequest(to = listOf("to@example.com"), subject = "test", textBody = "body")
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("XOAUTH2 認証時は SASL XOAUTH2 プロパティが有効化される")
+    fun createSmtpsSessionConfiguresXoauth2() {
+        val service = SmtpMailService(createProps(), ImapFolderSupport())
+        val session = service.createSmtpsSession("smtp.gmail.com", 465, "XOAUTH2")
+        val p = session.properties
+        assertEquals("true", p.getProperty("mail.smtps.sasl.enable"))
+        assertEquals("XOAUTH2", p.getProperty("mail.smtps.sasl.mechanisms"))
+        assertEquals("XOAUTH2", p.getProperty("mail.smtps.auth.mechanisms"))
+        assertEquals("true", p.getProperty("mail.smtps.auth.plain.disable"))
+        assertEquals("true", p.getProperty("mail.smtps.auth.login.disable"))
+    }
+}

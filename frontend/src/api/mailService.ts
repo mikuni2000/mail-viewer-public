@@ -1,0 +1,204 @@
+import type { components } from './schema';
+import { api, ApiError, apiErrorMessage, authFetch, sessionApi, unwrap, withLabel } from './client';
+import type {
+  DraftSaveResult,
+  SendMailRequest,
+  SendMailResult,
+  SortRule,
+  SortRuleImportResponse,
+  SortRuleListResponse,
+  SortRuleTestChunkResult,
+} from '../types/mail';
+
+type BatchBody = components['schemas']['BatchMessageRequest'];
+
+/**
+ * 認証・アカウント管理 API 群（`sessionApi` 経由で `X-Account-Id` や 401 モーダルを発火させない）。
+ */
+export const authApi = {
+  getStatus: () => sessionApi.GET('/api/status'),
+
+  login: (body: components['schemas']['LoginRequest']) => sessionApi.POST('/api/login', { body }),
+
+  logout: () => sessionApi.POST('/api/logout'),
+
+  switchAccount: (accountId: string) =>
+    sessionApi.POST('/api/accounts/switch', { body: { accountId } }),
+
+  removeAccount: (accountId: string) =>
+    sessionApi.DELETE('/api/accounts/{accountId}', { params: { path: { accountId } } }),
+};
+
+/**
+ * メッセージ一括操作 API 群。
+ * 戻り値は openapi-fetch の結果（`data` / `error` / `response`）をそのまま返し、
+ * 部分失敗の扱い（`response.ok` による判定）は呼び出し側に委ねる。
+ */
+export const batchApi = {
+  delete: (folder: string, uids: number[]) =>
+    api.POST('/api/messages/batch-delete', { body: { folder, uids } satisfies BatchBody }),
+
+  move: (folder: string, targetFolder: string, uids: number[]) =>
+    api.POST('/api/messages/batch-move', {
+      body: { folder, targetFolder, uids } satisfies BatchBody,
+    }),
+
+  dispatch: (folder: string, uids: number[]) =>
+    api.POST('/api/messages/batch-dispatch', { body: { folder, uids } satisfies BatchBody }),
+
+  setFlagged: (folder: string, uids: number[], flagged: boolean) =>
+    api.POST('/api/messages/batch-flagged', {
+      body: { folder, uids, flagged } satisfies BatchBody,
+    }),
+
+  setSeen: (folder: string, seen: boolean, target: { uids: number[] } | { all: true }) =>
+    api.POST('/api/messages/batch-seen', {
+      body: { folder, seen, ...target } satisfies BatchBody,
+    }),
+};
+
+/**
+ * フォルダー操作 API 群（作成・名前変更・削除・EML 取り込み）。
+ */
+export const folderApi = {
+  create: (name: string) => api.POST('/api/folders', { body: { name } }),
+
+  rename: (oldName: string, newName: string) =>
+    api.POST('/api/folders/rename', { body: { oldName, newName } }),
+
+  remove: (folder: string) => api.DELETE('/api/folders', { params: { query: { folder } } }),
+
+  appendEml: (folder: string, file: File) =>
+    api.POST('/api/folders/append-eml', {
+      params: { query: { folder } },
+      body: { file: file as unknown as string },
+      bodySerializer: () => {
+        const formData = new FormData();
+        formData.append('folder', folder);
+        formData.append('file', file);
+        return formData;
+      },
+    }),
+};
+
+/**
+ * 全メール UID 一覧を取得します。
+ */
+export async function fetchFolderUids(folder: string, signal?: AbortSignal): Promise<number[]> {
+  const result = await api.GET('/api/messages/uids', { params: { query: { folder } }, signal });
+  return unwrap(result, 'UID一覧の取得に失敗しました').uids ?? [];
+}
+
+/**
+ * 指定 UID チャンクに対して編集中振り分けルールのドライランテストを実行します。
+ */
+export async function testSortRulesChunk(
+  folder: string,
+  uids: number[],
+  rules: SortRule[],
+  signal?: AbortSignal
+): Promise<SortRuleTestChunkResult> {
+  const result = await api.POST('/api/sort-rules/test-chunk', {
+    body: { folder, uids, rules },
+    signal,
+  });
+  return unwrap(result, '振り分けテストに失敗しました');
+}
+
+export async function fetchSortRules(): Promise<SortRuleListResponse> {
+  return unwrap(await api.GET('/api/sort-rules'), 'ルールの取得に失敗しました');
+}
+
+export async function saveSortRules(rules: SortRule[]): Promise<SortRuleListResponse> {
+  return unwrap(await api.PUT('/api/sort-rules', { body: { rules } }), 'ルールの保存に失敗しました');
+}
+
+export async function importSortRulesXml(file: File): Promise<SortRuleImportResponse> {
+  const result = await api.POST('/api/sort-rules/import-xml', {
+    body: { file: file as unknown as string },
+    bodySerializer: () => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return formData;
+    },
+  });
+  return unwrap(result, 'XMLのインポートに失敗しました');
+}
+
+/**
+ * 振り分けルールを XML ファイルとしてエクスポート（Blob 取得）します。
+ * `rules` を渡すと編集中（未保存）のルールを、省略すると保存済みのルールを出力します。
+ */
+export async function exportSortRulesXml(rules?: SortRule[]): Promise<Blob> {
+  const result = rules
+    ? await api.POST('/api/sort-rules/export-xml', { body: { rules }, parseAs: 'blob' })
+    : await api.GET('/api/sort-rules/export-xml', { parseAs: 'blob' });
+  if (!result.response.ok) {
+    throw new ApiError(
+      apiErrorMessage(result.error, 'XMLのエクスポートに失敗しました', result.response.status),
+      result.response.status
+    );
+  }
+  return result.data as Blob;
+}
+
+async function postMailPayload(
+  url: string,
+  request: SendMailRequest,
+  files: File[],
+  failureMessage: string
+): Promise<unknown> {
+  // 添付ありの場合は JSON を `payload` パートに格納した multipart で送るため、型付きクライアントではなく生の fetch を使う
+  const init: RequestInit =
+    files.length === 0
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
+        }
+      : {
+          method: 'POST',
+          body: (() => {
+            const formData = new FormData();
+            formData.append(
+              'payload',
+              new Blob([JSON.stringify(request)], { type: 'application/json' })
+            );
+            for (const file of files) {
+              formData.append('files', file);
+            }
+            return formData;
+          })(),
+        };
+  const res = await authFetch(url, init);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(apiErrorMessage(data, failureMessage, res.status), res.status);
+  }
+  return data;
+}
+
+/** メール送信 API (`/api/messages/send`) を呼び出します。 */
+export async function sendMail(request: SendMailRequest, files: File[] = []): Promise<SendMailResult> {
+  return (await postMailPayload('/api/messages/send', request, files, '送信に失敗しました')) as SendMailResult;
+}
+
+/** 下書き保存 API (`/api/messages/drafts`) を呼び出します。 */
+export async function saveDraft(request: SendMailRequest, files: File[] = []): Promise<DraftSaveResult> {
+  return (await postMailPayload('/api/messages/drafts', request, files, '下書き保存に失敗しました')) as DraftSaveResult;
+}
+
+/** ログ上のラベル付きで AI 診断を実行します。 */
+export const aiApi = {
+  analyze: (uid: number, folder: string, refresh: boolean) =>
+    api.POST('/api/messages/{uid}/ai-analysis', {
+      params: { path: { uid }, query: { folder, refresh } },
+      ...withLabel(refresh ? 'AI 再診断' : 'AI 診断'),
+    }),
+
+  promptPreview: (uid: number, folder: string) =>
+    api.GET('/api/messages/{uid}/ai-analysis/prompt', {
+      params: { path: { uid }, query: { folder } },
+      ...withLabel('AI プロンプト確認'),
+    }),
+};
