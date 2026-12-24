@@ -1,10 +1,3 @@
-import type { DomainInfo } from '../types/mail';
-
-/**
- * RDAP / WHOIS ドメイン登録情報のクライアント側共通インメモリキャッシュ
- */
-export const domainInfoCache = new Map<string, DomainInfo>();
-
 const TWO_LEVEL_TLDS = new Set([
   'co.jp', 'ne.jp', 'or.jp', 'ac.jp', 'go.jp', 'ed.jp', 'gr.jp', 'lg.jp',
   'co.uk', 'org.uk', 'me.uk', 'ltd.uk', 'plc.uk', 'net.uk',

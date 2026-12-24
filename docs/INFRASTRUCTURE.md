@@ -19,7 +19,7 @@
 ### 1. GCP 構成（Cloud Run v2 マルチコンテナ + Cloud Storage + 直接 IAP）
 [`terraform/gcp/`](../terraform/gcp/main.tf) および [`redis/`](../redis/entrypoint.sh) により、Cloud Run v2（`asia-northeast1`）上で以下の 2 コンテナを同居させるサーバーレス構成を提供しています。
 
-1. **Ingress コンテナ (`mail-viewer`)**（Spring Boot + Next.js 静的アセット / Port `8080` / `1 vCPU, 1536Mi`, `startup_cpu_boost = true`）
+1. **Ingress コンテナ (`mail-viewer`)**（Spring Boot + Vite 静的アセット / Port `8080` / `1 vCPU, 1536Mi`, `startup_cpu_boost = true`）
    * `depends_on = ["redis"]` により Redis の TCP `6379` 起動後に立ち上がり、`/actuator/health` でヘルスチェックを行います。
 2. **サイドカーコンテナ (`redis`)**（`1 vCPU, 512Mi` / GCS ボリュームマウント `/mnt/gcs` 経由で `dump.rdb` 永続化）
 
@@ -30,7 +30,7 @@
 ### 2. AWS 構成（AWS ECS Fargate + Cloudflared Quick Tunnel）
 [`terraform/aws/`](../terraform/aws/main.tf) および [`redis/`](../redis/entrypoint.sh) により、AWS ECS Fargate 上で単一タスク内に以下の 3 コンテナを同居させる軽量クラウド構成も提供しています。
 
-1. **アプリコンテナ**（Spring Boot + Next.js 静的アセット / Port `8080`）
+1. **アプリコンテナ**（Spring Boot + Vite 静的アセット / Port `8080`）
 2. **Redis サイドカーコンテナ**（S3 RDB スナップショット永続化対応）
 3. **Cloudflared Quick Tunnel サイドカーコンテナ**（外部公開トンネル）
    * トンネル URL の自動検知・SNS 通知には [`notify_tunnel_url.py`](../terraform/aws/lambda/notify_tunnel_url.py)（AWS Lambda）を使用します。
@@ -73,7 +73,7 @@
 * **セッションストアとキャッシュの役割分担**:
   * `SESSION_STORE_TYPE=none`（インメモリセッション、暗号化鍵管理不要・パスワードを GCS/S3 に残さない）としつつ、`CACHE_TYPE=redis` でローカルの Redis サイドカーをメールヘッダー・ドメイン情報・ソートインデックスキャッシュおよび振り分けルール保存先として活用し、再起動後も RDB 経由で即時復元します。
 * **永続化状態の確認（`GET /api/debug/info`）**:
-  * フロントエンドの「IMAPメールについて」モーダル（[`AboutModal.tsx`](../frontend/src/components/AboutModal.tsx)）は、バックエンドの [`/api/debug/info`](../src/main/kotlin/com/example/mailapp/controller/MailController.kt) が返す汎用 `sections` 配列を描画します。Redis 接続状態、`dbSize`、最終 RDB 保存日時、種類別・アカウント別のキー内訳、および非機密の環境変数一覧を確認できます。
+  * フロントエンドの「IMAPメールについて」モーダル（[`AboutModal.tsx`](../frontend/src/components/modals/AboutModal.tsx)）は、バックエンドの [`/api/debug/info`](../src/main/kotlin/com/example/mailapp/controller/DebugController.kt)（認証必須）が返す汎用 `sections` 配列を描画します。Redis 接続状態、`dbSize`、最終 RDB 保存日時、種類別・アカウント別のキー内訳、および非機密の環境変数一覧を確認できます。
 
 ---
 
@@ -81,9 +81,9 @@
 
 ### 1. GitHub Actions ワークフロー（`.github/workflows/`）
 * **GCP 用**
-  * `gcp-ci-deploy.yml`: `main` ブランチへのプッシュ（または手動 `workflow_dispatch`）でテスト・ビルドを実行し、Workload Identity Federation（キーレス認証）で Artifact Registry へ Push 後、`gcloud run services update` でマルチコンテナの対象イメージのみを更新する自動デプロイワークフロー
+  * `gcp-ci-deploy.yml`: `main` ブランチへのプッシュ（または手動 `workflow_dispatch`）でバックエンドテスト（`gradle test`）・フロントエンド検証（`npm ci` / `npm run lint` / `npm test` / `npm run build`）・Trivy スキャン・ビルドを実行し、Workload Identity Federation（キーレス認証）で Artifact Registry へ Push 後、`gcloud run services update` でマルチコンテナの対象イメージのみを更新する自動デプロイワークフロー
 * **AWS 用**
-  * `aws-ci.yml`: 手動実行（`workflow_dispatch`）によるビルド・テスト・AWS ECR Push ワークフロー
+  * `aws-ci.yml`: 手動実行（`workflow_dispatch`）によるビルド・テスト（バックエンド・フロントエンド Vitest 含む）・AWS ECR Push ワークフロー
   * `aws-ecs-start.yml`: `AWS CI` 完了後（または手動実行）の AWS ECS タスク起動ワークフロー
   * `aws-ecs-stop.yml`: 手動実行による AWS ECS タスク停止ワークフロー
 

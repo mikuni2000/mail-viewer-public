@@ -1,7 +1,7 @@
 {
   "name": "IMAPメールビューア",
   "short_name": "Mail Viewer",
-  "description": "Next.js & Spring Boot による IMAP メールビューア",
+  "description": "React & Spring Boot による IMAP メールビューア",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

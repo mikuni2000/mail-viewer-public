@@ -1,7 +1,9 @@
 package com.example.mailapp.controller
 
-import com.example.mailapp.client.MailClient
-import com.example.mailapp.client.testSortRulesChunk
+import com.example.mailapp.client.MailCredentials
+import com.example.mailapp.client.MailFolderClient
+import com.example.mailapp.config.SecurityConfig
+import com.example.mailapp.config.WebConfig
 import com.example.mailapp.dto.FolderDto
 import com.example.mailapp.dto.FolderRole
 import com.example.mailapp.dto.SortRuleConditionDto
@@ -9,6 +11,8 @@ import com.example.mailapp.dto.SortRuleDto
 import com.example.mailapp.dto.SortRuleField
 import com.example.mailapp.dto.SortRuleTestChunkResponse
 import com.example.mailapp.dto.SortRuleTestSampleDto
+import com.example.mailapp.security.CurrentMailAccountArgumentResolver
+import com.example.mailapp.security.SessionAccountResolver
 import com.example.mailapp.service.SortRuleManagementService
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -16,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.mock.web.MockMultipartFile
@@ -29,9 +34,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.nio.charset.StandardCharsets
 
 @WebMvcTest(SortRuleController::class)
+@Import(SecurityConfig::class, WebConfig::class, SessionAccountResolver::class, CurrentMailAccountArgumentResolver::class)
 internal class SortRuleControllerTest {
 
     @Autowired
@@ -41,14 +46,15 @@ internal class SortRuleControllerTest {
     private lateinit var sortRuleManagementService: SortRuleManagementService
 
     @MockitoBean
-    private lateinit var mailService: MailClient
+    private lateinit var mailFolderClient: MailFolderClient
 
     private lateinit var loggedInSession: MockHttpSession
+    private val defaultCreds = MailCredentials.defaultServer("testuser@example.com", "testpass123")
 
     @BeforeEach
     fun setUp() {
         loggedInSession = MockHttpSession()
-        loggedInSession.setAttribute(MailController.SESSION_USER, "testuser@example.com")
+        loggedInSession.setAttribute(SessionAccountResolver.SESSION_USER, "testuser@example.com")
         loggedInSession.setAttribute("AUTH_PASS", "testpass123")
     }
 
@@ -81,7 +87,7 @@ internal class SortRuleControllerTest {
     @DisplayName("PUT /api/sort-rules - バリデーションエラー時は 400 を返す")
     fun testSaveValidationError() {
         val folders = listOf(FolderDto("Sent", "Sent", true, FolderRole.SENT))
-        `when`(mailService.fetchFolders("testuser@example.com", "testpass123")).thenReturn(folders)
+        `when`(mailFolderClient.fetchFolders(defaultCreds)).thenReturn(folders)
         val rules = listOf(
             SortRuleDto("r1", listOf(SortRuleConditionDto(SortRuleField.FROM, "a", false)), "Sent")
         )
@@ -150,10 +156,8 @@ internal class SortRuleControllerTest {
             )
         )
         `when`(
-            mailService.testSortRulesChunk(
-                null,
-                "testuser@example.com",
-                "testpass123",
+            mailFolderClient.testSortRulesChunk(
+                defaultCreds,
                 "INBOX",
                 listOf(101L, 102L),
                 rules

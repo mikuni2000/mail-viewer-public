@@ -2,14 +2,16 @@ package com.example.mailapp.controller
 
 import com.example.mailapp.dto.LoginHistoryGroupDto
 import com.example.mailapp.dto.LoginHistoryResponseDto
+import com.example.mailapp.security.MailViewerPrincipal
 import com.example.mailapp.security.SessionAccountResolver
 import com.example.mailapp.service.LoginHistoryService
 import com.example.mailapp.service.OAuthBffService
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpSession
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController
  */
 @RestController
 @RequestMapping("/api")
+@Tag(name = "LoginHistory", description = "ログイン履歴参照")
 class LoginHistoryController @Autowired constructor(
     private val accountResolver: SessionAccountResolver,
     private val loginHistoryService: LoginHistoryService,
@@ -26,21 +29,25 @@ class LoginHistoryController @Autowired constructor(
 ) {
 
     @GetMapping("/login-history")
-    fun getLoginHistory(session: HttpSession): ResponseEntity<*> {
-        val appSessionValid = oauthBffService?.validateAndRefresh(session) ?: true
-        if (!appSessionValid) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(mapOf("error" to "ログインが必要です"))
+    fun getLoginHistory(session: HttpSession): ResponseEntity<LoginHistoryResponseDto> {
+        val principal = SecurityContextHolder.getContext().authentication?.principal as? MailViewerPrincipal
+        val currentAccount = if (principal != null) {
+            principal.mailAccount?.account
+        } else {
+            val appSessionValid = oauthBffService?.validateAndRefresh(session) ?: true
+            if (!appSessionValid) {
+                throw UnauthorizedException(headers = mapOf(HttpHeaders.CACHE_CONTROL to "no-store"))
+            }
+            accountResolver.resolveAccount(session)
+        }
+        val appUser = if (principal != null) {
+            principal.appUser
+        } else {
+            oauthBffService?.getAppUser(session)
         }
 
-        val currentAccount = accountResolver.resolveAccount(session)
-        val appUser = oauthBffService?.getAppUser(session)
-
         if (currentAccount == null && appUser == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(mapOf("error" to "ログインが必要です"))
+            throw UnauthorizedException(headers = mapOf(HttpHeaders.CACHE_CONTROL to "no-store"))
         }
 
         val activeGroup = currentAccount?.let { acc ->

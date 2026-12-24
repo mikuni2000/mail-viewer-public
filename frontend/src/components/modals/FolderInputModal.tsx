@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect, useRef } from 'react';
 import { FolderIcon } from '../common/FolderIcon';
 import { Modal, ModalCloseButton } from '../common/Modal';
@@ -62,8 +60,8 @@ export function FolderInputModal({
       } else {
         setErrorMsg(res.error || 'エラーが発生しました');
       }
-    } catch (err: any) {
-      setErrorMsg('通信エラーが発生しました: ' + (err.message || err));
+    } catch (err: unknown) {
+      setErrorMsg('通信エラーが発生しました: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }

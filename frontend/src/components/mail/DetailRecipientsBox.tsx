@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { getMailDateDisplay, MailDetail } from '../../types/mail';
 import { DetailDateActions } from './RawHeadersSection';

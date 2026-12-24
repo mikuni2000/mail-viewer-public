@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useRef, useCallback } from 'react';
 import {
   FolderInfo,
@@ -15,12 +13,12 @@ import { useSingleActionQueue } from './useSingleActionQueue';
 import { useOptimisticMailList } from './useOptimisticMailList';
 import { useMailFlagAndSeenActions } from './useMailFlagAndSeenActions';
 import { useFolderBulkActions } from './useFolderBulkActions';
+import { batchApi } from '../api/mailService';
 import { applyDispatchFolderCounts } from '../utils/folderCountHelpers';
 
 const SINGLE_ACTION_DEBOUNCE_MS = 600;
 
 export interface UseMailBatchActionsOptions {
-  authFetch: (input: RequestInfo | URL, init?: RequestInit, label?: string) => Promise<Response>;
   showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   folders: FolderInfo[];
   setFolders: React.Dispatch<React.SetStateAction<FolderInfo[]>>;
@@ -42,7 +40,6 @@ export interface UseMailBatchActionsOptions {
   prefetchedEmailsRef: React.MutableRefObject<MailSummary[]>;
   removedUidsRef: React.MutableRefObject<Set<number>>;
   selectedUidRef: React.MutableRefObject<number | null>;
-  mailDetailCacheRef: React.MutableRefObject<Map<number, MailDetail>>;
   clearDetailFetchTimer: () => void;
   trackMovePromise: <T>(promise: Promise<T>) => Promise<T>;
   selectEmail: (uid: number, folder?: string, replaceHistory?: boolean, deferDetailFetch?: boolean) => void;
@@ -56,7 +53,6 @@ export interface UseMailBatchActionsOptions {
  * フォルダー全件操作）と楽観的 UI 更新・プリフェッチ補充を管理するフック。
  */
 export function useMailBatchActions({
-  authFetch,
   showToast,
   folders,
   setFolders,
@@ -78,7 +74,6 @@ export function useMailBatchActions({
   prefetchedEmailsRef,
   removedUidsRef,
   selectedUidRef,
-  mailDetailCacheRef,
   clearDetailFetchTimer,
   trackMovePromise,
   selectEmail,
@@ -114,7 +109,6 @@ export function useMailBatchActions({
     flushPendingDispatches,
     flushPendingSingleActions,
   } = useSingleActionQueue({
-    authFetch,
     currentPage,
     showToast,
     trackMovePromise,
@@ -205,8 +199,7 @@ export function useMailBatchActions({
     prefetchedEmailsRef,
     removedUidsRef,
     selectedUidRef,
-    mailDetailCacheRef,
-    clearDetailFetchTimer,
+      clearDetailFetchTimer,
     callbacksRef,
   });
 
@@ -215,8 +208,7 @@ export function useMailBatchActions({
     markCheckedAsSeen,
     handleMarkFolderSeen,
   } = useMailFlagAndSeenActions({
-    authFetch,
-    showToast,
+      showToast,
     folders,
     setFolders,
     currentFolder,
@@ -227,8 +219,7 @@ export function useMailBatchActions({
     setEmails,
     detail,
     setDetail,
-    mailDetailCacheRef,
-    callbacksRef,
+      callbacksRef,
   });
 
   async function handleDeleteEmails(uids?: number[], folder: string = currentFolder) {
@@ -295,12 +286,8 @@ export function useMailBatchActions({
               return { ...f, messageCount: newMsgCount, unreadCount: newUnreadCount };
             })
           );
-          const res = await authFetch('/api/messages/batch-delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ folder, uids: chunk }),
-          });
-          return { movedCount: res.ok ? chunk.length : 0 };
+          const { response } = await batchApi.delete(folder, chunk);
+          return { movedCount: response.ok ? chunk.length : 0 };
         },
       });
     };
@@ -425,19 +412,8 @@ export function useMailBatchActions({
           );
           return await trackMovePromise(
             (async () => {
-              const res = await authFetch('/api/messages/batch-move', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  folder: sourceFolder,
-                  targetFolder: targetFolder,
-                  uids: chunk,
-                }),
-              });
-              if (res.ok) {
-                await res.json().catch(() => ({}));
-              }
-              return { movedCount: res.ok ? chunk.length : 0 };
+              const { response } = await batchApi.move(sourceFolder, targetFolder, chunk);
+              return { movedCount: response.ok ? chunk.length : 0 };
             })()
           );
         },
@@ -544,18 +520,13 @@ export function useMailBatchActions({
         processChunk: async (chunk) => {
           return await trackMovePromise(
             (async () => {
-              const res = await authFetch('/api/messages/batch-dispatch', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ folder: sourceFolder, uids: chunk }),
-              });
-              if (res.ok) {
-                const data: DispatchResult = await res.json();
+              const { data, response } = await batchApi.dispatch(sourceFolder, chunk);
+              if (response.ok && data) {
                 applyDispatchResultToUi(data);
                 return {
                   movedCount: data.movedCount,
                   skippedCount: data.skippedCount,
-                  destinations: data.destinations,
+                  destinations: data.destinations ?? undefined,
                 };
               }
               return {
@@ -589,8 +560,7 @@ export function useMailBatchActions({
     handleBatchDispatchAll,
     handleEmptyFolderAll,
   } = useFolderBulkActions({
-    authFetch,
-    showToast,
+      showToast,
     folders,
     currentFolder,
     totalMessages,

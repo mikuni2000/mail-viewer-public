@@ -1,11 +1,8 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
-import { trackedFetch } from '../../utils/networkActivity';
+import { domainInfoQuery } from '../../api/queries';
 import {
-  DomainInfo,
-  domainInfoCache,
   formatDomainInfoTooltip,
   formatDomainAge,
   formatRegistrationDate,
@@ -114,7 +111,6 @@ export function LinkConfirmModal({
     }
   }
 
-  const [domainInfo, setDomainInfo] = useState<DomainInfo | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [bimiError, setBimiError] = useState<boolean>(false);
 
@@ -145,40 +141,11 @@ export function LinkConfirmModal({
     }
   };
 
-  // 遷移先ドメインの RDAP / WHOIS 情報取得（インメモリキャッシュ付き）
-  useEffect(() => {
-    if (!url || !isValid || !targetHost || targetHost === '-') {
-      setDomainInfo(null);
-      return;
-    }
-
-    if (domainInfoCache.has(targetHost)) {
-      setDomainInfo(domainInfoCache.get(targetHost)!);
-      return;
-    }
-
-    let isMounted = true;
-    setDomainInfo(null);
-
-    trackedFetch(`/api/domain-info?domain=${encodeURIComponent(targetHost)}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then((data: DomainInfo) => {
-        if (isMounted) {
-          domainInfoCache.set(targetHost, data);
-          setDomainInfo(data);
-        }
-      })
-      .catch(() => {
-        // エラー時は非表示
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [url, isValid, targetHost]);
+  // 遷移先ドメインの RDAP / WHOIS 情報（取得失敗時は非表示）
+  const { data: domainInfo } = useQuery({
+    ...domainInfoQuery(targetHost),
+    enabled: Boolean(url) && isValid && targetHost !== '-',
+  });
 
   if (!url) return null;
 
@@ -394,7 +361,7 @@ export function LinkConfirmModal({
                 className="modal-org-domain"
                 title={(() => {
                   const baseTitle = `組織ドメイン (eTLD+1): ${registrableDomain}`;
-                  const domainTooltip = formatDomainInfoTooltip(domainInfo);
+                  const domainTooltip = formatDomainInfoTooltip(domainInfo ?? null);
                   return domainTooltip ? `${baseTitle}\n${domainTooltip}` : baseTitle;
                 })()}
               >

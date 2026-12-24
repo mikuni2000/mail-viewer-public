@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import {
   FolderInfo,
@@ -8,9 +6,10 @@ import {
   formatFolderDisplayName,
 } from '../types/mail';
 import { getFetchErrorMessage } from '../utils/networkActivity';
+import { batchApi } from '../api/mailService';
+import { detailCache } from '../api/detailCache';
 
 export interface UseMailFlagAndSeenActionsOptions {
-  authFetch: (input: RequestInfo | URL, init?: RequestInit, label?: string) => Promise<Response>;
   showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   folders: FolderInfo[];
   setFolders: React.Dispatch<React.SetStateAction<FolderInfo[]>>;
@@ -22,7 +21,6 @@ export interface UseMailFlagAndSeenActionsOptions {
   setEmails: React.Dispatch<React.SetStateAction<MailSummary[]>>;
   detail: MailDetail | null;
   setDetail: React.Dispatch<React.SetStateAction<MailDetail | null>>;
-  mailDetailCacheRef: React.MutableRefObject<Map<number, MailDetail>>;
   callbacksRef: React.MutableRefObject<{
     loadEmails: (folder?: string, page?: number, refresh?: boolean) => Promise<void>;
     loadFolderCounts: (_isPolling?: boolean, forceNewMailCheck?: boolean) => Promise<void>;
@@ -30,7 +28,6 @@ export interface UseMailFlagAndSeenActionsOptions {
 }
 
 export function useMailFlagAndSeenActions({
-  authFetch,
   showToast,
   folders,
   setFolders,
@@ -42,7 +39,6 @@ export function useMailFlagAndSeenActions({
   setEmails,
   detail,
   setDetail,
-  mailDetailCacheRef,
   callbacksRef,
 }: UseMailFlagAndSeenActionsOptions) {
   async function toggleFlagged(uid: number, folder: string = currentFolder) {
@@ -52,30 +48,19 @@ export function useMailFlagAndSeenActions({
 
     setEmails((prev) => prev.map((e) => (e.uid === uid ? { ...e, flagged: newFlagged } : e)));
     setDetail((prev) => (prev && prev.uid === uid ? { ...prev, flagged: newFlagged } : prev));
-    const cached = mailDetailCacheRef.current.get(uid);
-    if (cached) {
-      cached.flagged = newFlagged;
-    }
+    detailCache.patch(uid, { flagged: newFlagged });
 
-    try {
-      const res = await authFetch('/api/messages/batch-flagged', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder, uids: [uid], flagged: newFlagged }),
-      });
-      if (!res.ok) {
-        setEmails((prev) => prev.map((e) => (e.uid === uid ? { ...e, flagged: currentFlagged } : e)));
-        setDetail((prev) => (prev && prev.uid === uid ? { ...prev, flagged: currentFlagged } : prev));
-        if (cached) {
-          cached.flagged = currentFlagged;
-        }
-      }
-    } catch (err) {
+    const rollback = () => {
       setEmails((prev) => prev.map((e) => (e.uid === uid ? { ...e, flagged: currentFlagged } : e)));
       setDetail((prev) => (prev && prev.uid === uid ? { ...prev, flagged: currentFlagged } : prev));
-      if (cached) {
-        cached.flagged = currentFlagged;
-      }
+      detailCache.patch(uid, { flagged: currentFlagged });
+    };
+
+    try {
+      const { response } = await batchApi.setFlagged(folder, [uid], newFlagged);
+      if (!response.ok) rollback();
+    } catch (err) {
+      rollback();
       showToast(getFetchErrorMessage(err, 'スター状態の更新に失敗しました'), 'error');
     }
   }
@@ -98,10 +83,7 @@ export function useMailFlagAndSeenActions({
     setDetail((prev) =>
       prev && targetSet.has(prev.uid) ? { ...prev, seen: targetSeen } : prev
     );
-    targetSet.forEach((uid) => {
-      const cached = mailDetailCacheRef.current.get(uid);
-      if (cached) cached.seen = targetSeen;
-    });
+    targetSet.forEach((uid) => detailCache.patch(uid, { seen: targetSeen }));
 
     const countDiff = targetSeen ? -targetsToUpdate.length : targetsToUpdate.length;
     setFolders((fPrev) =>
@@ -112,11 +94,7 @@ export function useMailFlagAndSeenActions({
     );
 
     try {
-      await authFetch('/api/messages/batch-seen', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder, uids: targetsToUpdate, seen: targetSeen }),
-      });
+      await batchApi.setSeen(folder, targetSeen, { uids: targetsToUpdate });
     } catch (err) {
       console.error('Failed to batch update seen status:', err);
     }
@@ -148,9 +126,7 @@ export function useMailFlagAndSeenActions({
     if (folder === currentFolder) {
       setEmails((prev) => prev.map((e) => ({ ...e, seen: targetSeen })));
       setDetail((prev) => (prev ? { ...prev, seen: targetSeen } : prev));
-      mailDetailCacheRef.current.forEach((cached) => {
-        cached.seen = targetSeen;
-      });
+      detailCache.patchAll({ seen: targetSeen });
     }
 
     setFolders((fPrev) =>
@@ -162,12 +138,8 @@ export function useMailFlagAndSeenActions({
     );
 
     try {
-      const res = await authFetch('/api/messages/batch-seen', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ folder, all: true, seen: targetSeen }),
-      });
-      if (!res.ok) throw new Error('一括更新に失敗しました');
+      const { response } = await batchApi.setSeen(folder, targetSeen, { all: true });
+      if (!response.ok) throw new Error('一括更新に失敗しました');
       showToast(
         targetSeen
           ? `「${displayName}」のメールをすべて既読にしました`

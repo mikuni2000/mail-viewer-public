@@ -1,13 +1,15 @@
-'use client';
-
 import { useCallback, useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AiAnalysisSummary, AiMailAnalysis, AiPromptPreview, MailDetail } from '../types/mail';
+import { ApiError, unwrap } from '../api/client';
+import { aiApi } from '../api/mailService';
+import { aiPromptQuery } from '../api/queries';
 import { getFetchErrorMessage } from '../utils/networkActivity';
+import type { ToastType } from './useToast';
 
 export interface UseAiMailAnalysisOptions {
-  authFetch: (input: RequestInfo | URL, init?: RequestInit, label?: string) => Promise<Response>;
   currentFolder: string;
-  showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+  showToast: (message: string, type?: ToastType) => void;
   onAnalysisSuccess?: (uid: number, summary: AiAnalysisSummary) => void;
 }
 
@@ -15,13 +17,12 @@ export interface UseAiMailAnalysisOptions {
  * メール詳細画面の AI 診断（オンデマンド実行・再診断・ローディング・モーダル表示）を管理するフック。
  */
 export function useAiMailAnalysis({
-  authFetch,
   currentFolder,
   showToast,
   onAnalysisSuccess,
 }: UseAiMailAnalysisOptions) {
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<AiMailAnalysis | null>(null);
   const [error, setError] = useState<string>('');
   const [targetSubject, setTargetSubject] = useState<string>('');
@@ -31,35 +32,37 @@ export function useAiMailAnalysis({
   const [promptError, setPromptError] = useState<string>('');
   const targetDetailRef = useRef<MailDetail | null>(null);
 
+  const analyzeMutation = useMutation({
+    mutationFn: async ({
+      detail,
+      refresh,
+    }: {
+      detail: MailDetail;
+      refresh: boolean;
+    }): Promise<AiMailAnalysis> => {
+      const folder = detail.folder || currentFolder;
+      return unwrap(
+        await aiApi.analyze(detail.uid, folder, refresh),
+        'AI 診断に失敗しました'
+      );
+    },
+  });
+  const loading = analyzeMutation.isPending;
+
   const runAnalysis = useCallback(
     async (detail: MailDetail, refresh: boolean = false) => {
-      if (loading) return;
+      if (analyzeMutation.isPending) return;
       targetDetailRef.current = detail;
-      const folder = detail.folder || currentFolder;
       setTargetSubject(detail.subject || '(題名なし)');
       setResult(null);
       setError('');
       setPromptOpen(false);
       setPromptPreview(null);
       setPromptError('');
-      setLoading(true);
       setIsOpen(true);
 
       try {
-        const refreshParam = refresh ? '&refresh=true' : '';
-        const res = await authFetch(
-          `/api/messages/${detail.uid}/ai-analysis?folder=${encodeURIComponent(folder)}${refreshParam}`,
-          { method: 'POST' },
-          refresh ? 'AI 再診断' : 'AI 診断'
-        );
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          const msg = data?.error || `AI 診断に失敗しました (HTTP ${res.status})`;
-          setError(msg);
-          showToast(msg, 'error');
-          return;
-        }
-        const analysis = data as AiMailAnalysis;
+        const analysis = await analyzeMutation.mutateAsync({ detail, refresh });
         setResult(analysis);
         onAnalysisSuccess?.(detail.uid, {
           phishingScore: analysis.phishingScore,
@@ -68,14 +71,15 @@ export function useAiMailAnalysis({
           qualityRank: analysis.qualityRank,
         });
       } catch (err) {
-        const msg = getFetchErrorMessage(err, 'AI 診断の通信中にエラーが発生しました');
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : getFetchErrorMessage(err, 'AI 診断の通信中にエラーが発生しました');
         setError(msg);
         showToast(msg, 'error');
-      } finally {
-        setLoading(false);
       }
     },
-    [authFetch, currentFolder, loading, onAnalysisSuccess, showToast]
+    [analyzeMutation, onAnalysisSuccess, showToast]
   );
 
   const reanalyze = useCallback(() => {
@@ -97,23 +101,18 @@ export function useAiMailAnalysis({
     setPromptError('');
 
     try {
-      const res = await authFetch(
-        `/api/messages/${detail.uid}/ai-analysis/prompt?folder=${encodeURIComponent(folder)}`,
-        { method: 'GET' },
-        'AI プロンプト確認'
-      );
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setPromptError(data?.error || `プロンプトの取得に失敗しました (HTTP ${res.status})`);
-        return;
-      }
-      setPromptPreview(data as AiPromptPreview);
+      const preview = await queryClient.fetchQuery(aiPromptQuery(folder, detail.uid));
+      setPromptPreview(preview);
     } catch (err) {
-      setPromptError(getFetchErrorMessage(err, 'プロンプトの取得中に通信エラーが発生しました'));
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : getFetchErrorMessage(err, 'プロンプトの取得中に通信エラーが発生しました');
+      setPromptError(msg);
     } finally {
       setPromptLoading(false);
     }
-  }, [authFetch, currentFolder, promptLoading, promptOpen, promptPreview]);
+  }, [currentFolder, promptLoading, promptOpen, promptPreview, queryClient]);
 
   const closeModal = useCallback(() => {
     setIsOpen(false);

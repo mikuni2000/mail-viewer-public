@@ -4,9 +4,9 @@ import com.example.mailapp.dto.UserAccountSession
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Component
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
@@ -17,22 +17,57 @@ import java.time.Duration
  * およびパスワード暗号化/復号を一元管理するコンポーネント。
  */
 @Component
-class SessionAccountResolver @Autowired constructor(
-    @Autowired(required = false) sessionPasswordCrypto: SessionPasswordCrypto?,
-    @Value("\${app.session.max-lifetime:24h}") maxSessionLifetime: Duration?,
-    @Autowired(required = false) @Lazy private val oauthTokenRefresher: OAuthTokenRefresher? = null,
-    @Autowired(required = false) @Lazy private val appSessionValidator: AppSessionValidator? = null
+class SessionAccountResolver private constructor(
+    sessionPasswordCrypto: SessionPasswordCrypto?,
+    maxSessionLifetime: Duration?,
+    private val oauthTokenRefresherSupplier: () -> OAuthTokenRefresher?,
+    private val appSessionValidatorSupplier: () -> AppSessionValidator?
 ) {
+    @Autowired
+    constructor(
+        sessionPasswordCrypto: ObjectProvider<SessionPasswordCrypto>,
+        @Value("\${app.session.max-lifetime:24h}") maxSessionLifetime: Duration?,
+        oauthTokenRefresher: ObjectProvider<OAuthTokenRefresher>,
+        appSessionValidator: ObjectProvider<AppSessionValidator>
+    ) : this(
+        sessionPasswordCrypto = sessionPasswordCrypto.ifAvailable,
+        maxSessionLifetime = maxSessionLifetime,
+        oauthTokenRefresherSupplier = { oauthTokenRefresher.ifAvailable },
+        appSessionValidatorSupplier = { appSessionValidator.ifAvailable }
+    )
+
     constructor(
         sessionPasswordCrypto: SessionPasswordCrypto?,
         maxSessionLifetime: Duration?
-    ) : this(sessionPasswordCrypto, maxSessionLifetime, null, null)
+    ) : this(
+        sessionPasswordCrypto = sessionPasswordCrypto,
+        maxSessionLifetime = maxSessionLifetime,
+        oauthTokenRefresherSupplier = { null },
+        appSessionValidatorSupplier = { null }
+    )
 
     constructor(
         sessionPasswordCrypto: SessionPasswordCrypto?,
         maxSessionLifetime: Duration?,
         oauthTokenRefresher: OAuthTokenRefresher?
-    ) : this(sessionPasswordCrypto, maxSessionLifetime, oauthTokenRefresher, null)
+    ) : this(
+        sessionPasswordCrypto = sessionPasswordCrypto,
+        maxSessionLifetime = maxSessionLifetime,
+        oauthTokenRefresherSupplier = { oauthTokenRefresher },
+        appSessionValidatorSupplier = { null }
+    )
+
+    constructor(
+        sessionPasswordCrypto: SessionPasswordCrypto?,
+        maxSessionLifetime: Duration?,
+        oauthTokenRefresher: OAuthTokenRefresher?,
+        appSessionValidator: AppSessionValidator?
+    ) : this(
+        sessionPasswordCrypto = sessionPasswordCrypto,
+        maxSessionLifetime = maxSessionLifetime,
+        oauthTokenRefresherSupplier = { oauthTokenRefresher },
+        appSessionValidatorSupplier = { appSessionValidator }
+    )
     /**
      * 認証・復号済みのアカウントコンテキスト
      */
@@ -75,18 +110,18 @@ class SessionAccountResolver @Autowired constructor(
         session.setAttribute(SESSION_LOGIN_TIME, acc.loginTime)
     }
 
-    fun buildAccountList(accounts: Map<String, UserAccountSession>?): List<Map<String, Any>> {
+    fun buildAccountList(accounts: Map<String, UserAccountSession>?): List<com.example.mailapp.dto.AccountSessionDto> {
         if (accounts.isNullOrEmpty()) {
             return emptyList()
         }
         return accounts.values.map { a ->
-            val item = LinkedHashMap<String, Any>()
-            item["id"] = a.id ?: ""
-            item["serverId"] = a.serverId ?: ""
-            item["username"] = a.username ?: ""
-            item["authType"] = a.authType
-            a.oauthProvider?.takeIf { it.isNotBlank() }?.let { item["oauthProvider"] = it }
-            item
+            com.example.mailapp.dto.AccountSessionDto(
+                id = a.id ?: "",
+                serverId = a.serverId ?: "",
+                username = a.username ?: "",
+                authType = a.authType,
+                oauthProvider = a.oauthProvider?.takeIf { it.isNotBlank() }
+            )
         }
     }
 
@@ -258,14 +293,25 @@ class SessionAccountResolver @Autowired constructor(
         }
     }
 
-    fun resolveAuthenticatedAccount(session: HttpSession?): AuthenticatedAccount? {
-        if (session != null && appSessionValidator != null && !appSessionValidator.validateAndRefresh(session)) {
-            log.warn("Session resolution failed: app OIDC session validation failed")
-            return null
+    fun resolveAuthenticatedAccount(session: HttpSession?): AuthenticatedAccount? =
+        resolveAuthenticatedAccount(getCurrentHttpRequest(), session, validateAppSession = true)
+
+    fun resolveAuthenticatedAccount(
+        request: HttpServletRequest?,
+        session: HttpSession?,
+        validateAppSession: Boolean = true
+    ): AuthenticatedAccount? {
+        if (validateAppSession) {
+            val validator = appSessionValidatorSupplier()
+            if (session != null && validator != null && !validator.validateAndRefresh(session)) {
+                log.warn("Session resolution failed: app OIDC session validation failed")
+                return null
+            }
         }
-        val account = resolveAccount(session) ?: return null
-        if (account.authType.equals("OAUTH2", ignoreCase = true) && oauthTokenRefresher != null && session != null) {
-            if (!oauthTokenRefresher.refreshIfNeeded(account, session)) {
+        val account = resolveAccount(request, session) ?: return null
+        val refresher = oauthTokenRefresherSupplier()
+        if (account.authType.equals("OAUTH2", ignoreCase = true) && refresher != null && session != null) {
+            if (!refresher.refreshIfNeeded(account, session)) {
                 log.warn("Session resolution failed: OAuth token refresh failed for account [{}]", account.id)
                 return null
             }

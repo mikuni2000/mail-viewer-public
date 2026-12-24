@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { NewMailNotice } from '../../types/mail';
 import { Modal } from '../common/Modal';

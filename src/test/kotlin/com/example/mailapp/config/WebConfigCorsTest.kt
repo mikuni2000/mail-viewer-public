@@ -1,11 +1,13 @@
 package com.example.mailapp.config
 
-import com.example.mailapp.client.MailClient
-import com.example.mailapp.controller.MailController
-import com.example.mailapp.service.RdapService
-import com.example.mailapp.service.cache.HeaderCacheService
+import com.example.mailapp.controller.AuthController
+import com.example.mailapp.dto.SessionStatusResponseDto
+import com.example.mailapp.service.AccountAuthService
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.context.annotation.Import
@@ -16,24 +18,25 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.optio
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
-@WebMvcTest(MailController::class)
-@Import(WebConfig::class)
+@WebMvcTest(AuthController::class)
+@Import(SecurityConfig::class, WebConfig::class)
 internal class WebConfigCorsTest {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
 
     @MockitoBean
-    private lateinit var imapProperties: ImapProperties
+    private lateinit var accountAuthService: AccountAuthService
 
-    @MockitoBean
-    private lateinit var mailService: MailClient
-
-    @MockitoBean
-    private lateinit var rdapService: RdapService
-
-    @MockitoBean
-    private lateinit var headerCacheService: HeaderCacheService
+    @BeforeEach
+    fun setUp() {
+        `when`(
+            accountAuthService.getStatus(
+                org.mockito.ArgumentMatchers.any() ?: org.springframework.mock.web.MockHttpSession(),
+                anyBoolean()
+            )
+        ).thenReturn(SessionStatusResponseDto(loggedIn = false))
+    }
 
     @Test
     @DisplayName("CORS プリフライト: localhost:3000 からの OPTIONS リクエストが許可されること")
@@ -46,6 +49,21 @@ internal class WebConfigCorsTest {
         )
             .andExpect(status().isOk)
             .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"))
+            .andExpect(header().string("Access-Control-Allow-Credentials", "true"))
+            .andExpect(header().string("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS"))
+    }
+
+    @Test
+    @DisplayName("CORS プリフライト: Vite 開発サーバー (localhost:5173) からの OPTIONS リクエストが許可されること")
+    fun testCorsPreflightLocalhost5173() {
+        mockMvc.perform(
+            options("/api/status")
+                .header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "Content-Type")
+        )
+            .andExpect(status().isOk)
+            .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
             .andExpect(header().string("Access-Control-Allow-Credentials", "true"))
             .andExpect(header().string("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS"))
     }

@@ -1,14 +1,14 @@
-'use client';
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FolderInfo, MailSummary, SearchCondition } from '../types/mail';
-import { buildMailStreamUrl, consumeMailStreamSse } from '../utils/mailApi';
+import { FolderInfo, MailPageMeta, MailSummary, SearchCondition } from '../types/mail';
+import { authFetch } from '../api/client';
+import { detailCache } from '../api/detailCache';
+import { queryClient } from '../api/queryClient';
+import { MailListQueryKeyParams, MailListSnapshot, queryKeys } from '../api/queries';
+import { buildMailStreamUrl, consumeMailStreamSse } from '../utils/mailStream';
 import { getFetchErrorMessage } from '../utils/networkActivity';
 import { SortOrder } from './useMailSearch';
 
 export interface UseMailListStreamOptions {
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-  handleAuthRequiredError: () => void;
   currentFolder: string;
   activeQuery: string;
   activeSince: string;
@@ -20,7 +20,6 @@ export interface UseMailListStreamOptions {
   setCheckedUids: React.Dispatch<React.SetStateAction<Set<number>>>;
   setSortSupported: React.Dispatch<React.SetStateAction<boolean | null>>;
   clearDetailFetchTimer: () => void;
-  clearDetailCache: () => void;
   loadFolders: () => Promise<void>;
   flushPendingSingleActionsRef: React.MutableRefObject<() => Promise<void>>;
   replenishFromPrefetchRef: React.MutableRefObject<
@@ -35,8 +34,6 @@ export interface ResetListStateOptions {
 }
 
 export function useMailListStream({
-  authFetch,
-  handleAuthRequiredError,
   currentFolder,
   activeQuery,
   activeSince,
@@ -48,7 +45,6 @@ export function useMailListStream({
   setCheckedUids,
   setSortSupported,
   clearDetailFetchTimer,
-  clearDetailCache,
   loadFolders,
   flushPendingSingleActionsRef,
   replenishFromPrefetchRef,
@@ -62,7 +58,7 @@ export function useMailListStream({
   const [hasPrevious, setHasPrevious] = useState<boolean>(false);
   const [hasNext, setHasNext] = useState<boolean>(false);
 
-  const [emails, setEmails] = useState<MailSummary[]>([]);
+  const [emails, setEmailsState] = useState<MailSummary[]>([]);
   const [emailsLoading, setEmailsLoading] = useState<boolean>(false);
   const [emailsStreaming, setEmailsStreaming] = useState<boolean>(false);
   const [emailsError, setEmailsError] = useState<string>('');
@@ -72,10 +68,35 @@ export function useMailListStream({
   const removedUidsRef = useRef<Set<number>>(new Set());
   const loadEmailsAbortRef = useRef<AbortController | null>(null);
   const loadEmailsSeqRef = useRef<number>(0);
+  const activeListKeyRef = useRef<MailListQueryKeyParams | null>(null);
+  const pageMetaRef = useRef<MailPageMeta | null>(null);
 
   useEffect(() => {
     emailsRef.current = emails;
   }, [emails]);
+
+  const syncListCache = useCallback((nextEmails: MailSummary[], nextMeta: MailPageMeta | null) => {
+    const key = activeListKeyRef.current;
+    if (!key) return;
+    queryClient.setQueryData<MailListSnapshot>(queryKeys.mailList(key), {
+      emails: nextEmails,
+      meta: nextMeta,
+    });
+  }, []);
+
+  /**
+   * `emails` state・`emailsRef`・TanStack Query キャッシュを常に同時に更新する setter。
+   * 楽観更新（既読・スター・削除・移動・AI サマリ）後もキャッシュとの整合を保つ。
+   */
+  const setEmails: React.Dispatch<React.SetStateAction<MailSummary[]>> = useCallback(
+    (updater) => {
+      const next = typeof updater === 'function' ? updater(emailsRef.current) : updater;
+      emailsRef.current = next;
+      setEmailsState(next);
+      syncListCache(next, pageMetaRef.current);
+    },
+    [syncListCache]
+  );
 
   const resetListState = useCallback((options?: ResetListStateOptions) => {
     setCurrentPage(1);
@@ -83,8 +104,11 @@ export function useMailListStream({
     setTotalPages(1);
     setHasPrevious(false);
     setHasNext(false);
-    setEmails([]);
+    setEmailsState([]);
     emailsRef.current = [];
+    activeListKeyRef.current = null;
+    pageMetaRef.current = null;
+    queryClient.removeQueries({ queryKey: queryKeys.mailListAll });
     if (!options?.clearPageMeta) {
       prefetchedEmailsRef.current = [];
       removedUidsRef.current.clear();
@@ -111,12 +135,25 @@ export function useMailListStream({
     loadEmailsAbortRef.current = abortController;
     const isStale = () => loadEmailsSeqRef.current !== requestSeq || abortController.signal.aborted;
 
+    const resolvedSort = sort || sortOrder || 'arrival';
+    activeListKeyRef.current = {
+      folder,
+      page,
+      query: query ? query.trim() : '',
+      since: since || '3m',
+      target: target || 'header',
+      offset,
+      sort: resolvedSort,
+      condition: condition || 'all',
+    };
+
     clearDetailFetchTimer();
     setEmailsLoading(true);
     setEmailsStreaming(true);
     setEmailsError('');
     if (refresh) {
-      clearDetailCache();
+      detailCache.clear();
+      queryClient.removeQueries({ queryKey: queryKeys.mailListAll });
       void loadFolders();
     }
 
@@ -132,14 +169,14 @@ export function useMailListStream({
         since,
         target,
         offset,
-        sort: sort || sortOrder || 'arrival',
+        sort: resolvedSort,
         condition,
       });
       const res = await authFetch(url, { method: 'POST', signal: abortController.signal });
       if (isStale()) return;
       if (!res.ok) {
         if (res.status === 401) {
-          handleAuthRequiredError();
+          // 401 ハンドラは authFetch 内で呼び出し済み
           setEmailsLoading(false);
           setEmailsStreaming(false);
           return;
@@ -159,6 +196,7 @@ export function useMailListStream({
       await consumeMailStreamSse(res.body, {
         onMeta: (meta) => {
           if (isStale()) return;
+          pageMetaRef.current = meta;
           setCurrentPage(meta.page || page);
           setPageSize(meta.size || 50);
           setTotalMessages(meta.totalMessages || 0);
@@ -169,7 +207,8 @@ export function useMailListStream({
           emailsRef.current = [];
           prefetchedEmailsRef.current = [];
           removedUidsRef.current.clear();
-          setEmails([]);
+          setEmailsState([]);
+          syncListCache([], meta);
 
           if (meta.sortSupported !== undefined && meta.sortSupported !== null) {
             setSortSupported(meta.sortSupported);
@@ -204,7 +243,8 @@ export function useMailListStream({
             if (incoming.length > 0) {
               const nextList = [...emailsRef.current, ...incoming];
               emailsRef.current = nextList;
-              setEmails(nextList);
+              setEmailsState(nextList);
+              syncListCache(nextList, pageMetaRef.current);
             }
           }
           if (isFirstChunk) {
@@ -224,11 +264,13 @@ export function useMailListStream({
           ) {
             const replenished = replenishFromPrefetchRef.current(emailsRef.current, pageSize || 50);
             emailsRef.current = replenished;
-            setEmails(replenished);
+            setEmailsState(replenished);
+            syncListCache(replenished, pageMetaRef.current);
           }
         },
         onDone: () => {
           if (isStale()) return;
+          syncListCache(emailsRef.current, pageMetaRef.current);
           setEmailsLoading(false);
           setEmailsStreaming(false);
         },

@@ -104,6 +104,9 @@ function formatTimeMs(date: Date): string {
 function extractUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return `${input.pathname}${input.search}`;
+  if (typeof window !== 'undefined' && input.url.startsWith(window.location.origin)) {
+    return input.url.slice(window.location.origin.length);
+  }
   return input.url;
 }
 
@@ -237,7 +240,9 @@ export async function trackedFetch(
   emitChange();
 
   const controller = new AbortController();
-  const externalSignal = init?.signal;
+  const externalSignal =
+    init?.signal ??
+    (typeof Request !== 'undefined' && input instanceof Request ? input.signal : undefined);
   let timedOut = false;
 
   const onExternalAbort = () => {

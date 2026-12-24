@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ServerConfig,
@@ -12,21 +10,15 @@ import {
   getUrlFolder,
   getFolderQueryString,
 } from '../types/mail';
-import { createAuthFetch } from '../utils/mailApi';
-import { getFetchErrorMessage, trackedFetch } from '../utils/networkActivity';
+import { apiErrorMessage, configureApiSession } from '../api/client';
+import { authApi } from '../api/mailService';
+import { getFetchErrorMessage } from '../utils/networkActivity';
+import type { ConfirmModalConfig, ToastType } from './useToast';
 
-export interface ConfirmModalConfig {
-  isOpen: boolean;
-  title: string;
-  message: React.ReactNode;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  isDanger?: boolean;
-  onConfirm: () => void;
-}
+export type { ConfirmModalConfig };
 
 export interface UseAuthAccountsOptions {
-  showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+  showToast: (message: string, type?: ToastType) => void;
   setConfirmModalConfig: React.Dispatch<React.SetStateAction<ConfirmModalConfig | null>>;
   onAuthenticatedLoad: (folder: string, replaceHistory: boolean) => void;
   onAccountContextReset: () => void;
@@ -99,14 +91,11 @@ export function useAuthAccounts({
     let statusAppLoggedIn = false;
     let statusAppUser: AppUserInfo | null = null;
     try {
-      const statusRes = await trackedFetch('/api/status');
-      if (statusRes.ok) {
-        const statusData = await statusRes.json().catch(() => null);
-        if (statusData) {
-          sessionAlive = Boolean(statusData.loggedIn);
-          statusAppLoggedIn = Boolean(statusData.appLoggedIn);
-          statusAppUser = statusData.appUser ?? null;
-        }
+      const { data, response } = await authApi.getStatus();
+      if (response.ok && data) {
+        sessionAlive = Boolean(data.loggedIn);
+        statusAppLoggedIn = Boolean(data.appLoggedIn);
+        statusAppUser = data.appUser ?? null;
       }
     } catch {
       sessionAlive = false;
@@ -141,16 +130,12 @@ export function useAuthAccounts({
     });
   }, [setConfirmModalConfig]);
 
-  const authFetch = useCallback(
-    async (input: RequestInfo | URL, init?: RequestInit, label?: string) => {
-      const res = await createAuthFetch(() => activeAccountIdRef.current)(input, init, label);
-      if (res.status === 401) {
-        void handleAuthRequiredError();
-      }
-      return res;
-    },
-    [handleAuthRequiredError]
-  );
+  useEffect(() => {
+    configureApiSession({
+      getActiveAccountId: () => activeAccountIdRef.current,
+      onUnauthorized: () => void handleAuthRequiredError(),
+    });
+  }, [handleAuthRequiredError]);
 
   async function checkAuthStatus() {
     try {
@@ -167,9 +152,8 @@ export function useAuthAccounts({
         }
       }
 
-      const res = await trackedFetch('/api/status');
-      if (res.ok) {
-        const data = await res.json();
+      const { data, response } = await authApi.getStatus();
+      if (response.ok && data) {
         if (data.dmarcSupportDate !== undefined) {
           setDmarcSupportDate(data.dmarcSupportDate);
         }
@@ -187,10 +171,13 @@ export function useAuthAccounts({
         setAppLoggedIn(Boolean(data.appLoggedIn));
         setAppUser(data.appUser ?? null);
         if (data.servers) {
-          setServers(data.servers);
-          if (data.servers.length > 0) {
-            setSelectedServerId((prev) => prev || data.servers[0].id);
-            setAddAccountServerId((prev) => prev || data.servers[0].id);
+          const validServers = data.servers.filter(
+            (s): s is ServerConfig => Boolean(s.id && s.host)
+          );
+          setServers(validServers);
+          if (validServers.length > 0) {
+            setSelectedServerId((prev) => prev || validServers[0].id);
+            setAddAccountServerId((prev) => prev || validServers[0].id);
           }
         }
         if (data.accounts) {
@@ -202,7 +189,7 @@ export function useAuthAccounts({
         }
         if (data.loggedIn) {
           setIsLoggedIn(true);
-          setCurrentUsername(data.username);
+          setCurrentUsername(data.username ?? '');
 
           const initialFolder = getUrlFolder() || 'INBOX';
           const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
@@ -240,18 +227,13 @@ export function useAuthAccounts({
 
     try {
       const sId = selectedServerId || (servers[0]?.id || 'default');
-      const res = await trackedFetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          serverId: sId,
-          username: usernameInput.trim(),
-          password: passwordInput,
-        }),
+      const { data, error, response } = await authApi.login({
+        serverId: sId,
+        username: usernameInput.trim(),
+        password: passwordInput,
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (response.ok && data?.success) {
         setIsLoggedIn(true);
         setCurrentUsername(data.username);
         if (data.accounts) {
@@ -268,7 +250,7 @@ export function useAuthAccounts({
         window.history.pushState({ folder }, '', newUrl);
         callbacksRef.current.onAuthenticatedLoad(folder, false);
       } else {
-        setLoginError(data.error || '接続に失敗しました');
+        setLoginError(apiErrorMessage(error ?? data, '接続に失敗しました'));
       }
     } catch (err) {
       setLoginError(getFetchErrorMessage(err, 'サーバーとの通信に失敗しました'));
@@ -280,12 +262,9 @@ export function useAuthAccounts({
   async function handleLogout() {
     let logoutRedirectUrl = '';
     try {
-      const res = await trackedFetch('/api/logout', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        if (data && typeof data.logoutRedirectUrl === 'string') {
-          logoutRedirectUrl = data.logoutRedirectUrl;
-        }
+      const { data, response } = await authApi.logout();
+      if (response.ok && data && typeof data.logoutRedirectUrl === 'string') {
+        logoutRedirectUrl = data.logoutRedirectUrl;
       }
     } finally {
       setIsLoggedIn(false);
@@ -307,16 +286,11 @@ export function useAuthAccounts({
   async function handleSwitchAccount(targetAccountId: string) {
     if (targetAccountId === activeAccountId) return;
     try {
-      const res = await trackedFetch('/api/accounts/switch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accountId: targetAccountId }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { data, response } = await authApi.switchAccount(targetAccountId);
+      if (response.ok && data?.success) {
         setActiveAccountId(data.activeAccountId);
         activeAccountIdRef.current = data.activeAccountId;
-        setCurrentUsername(data.username);
+        setCurrentUsername(data.username ?? '');
         if (data.accounts) {
           setAccounts(data.accounts);
         }
@@ -352,11 +326,8 @@ export function useAuthAccounts({
 
   async function executeRemoveAccount(targetAccountId: string, displayName: string) {
     try {
-      const res = await trackedFetch(`/api/accounts/${encodeURIComponent(targetAccountId)}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { data, error, response } = await authApi.removeAccount(targetAccountId);
+      if (response.ok && data?.success) {
         showToast(`「${displayName}」を削除しました`, 'success');
         if (data.remainingCount === 0) {
           handleLogout();
@@ -367,9 +338,7 @@ export function useAuthAccounts({
           if (data.activeAccountId && data.activeAccountId !== activeAccountId) {
             setActiveAccountId(data.activeAccountId);
             activeAccountIdRef.current = data.activeAccountId;
-            const newActiveAcc = (data.accounts as AccountSession[] | undefined)?.find(
-              (a) => a.id === data.activeAccountId
-            );
+            const newActiveAcc = data.accounts?.find((a) => a.id === data.activeAccountId);
             if (newActiveAcc) {
               setCurrentUsername(newActiveAcc.username);
             }
@@ -377,7 +346,7 @@ export function useAuthAccounts({
           }
         }
       } else {
-        showToast(data?.error || 'アカウントの削除に失敗しました', 'error');
+        showToast(apiErrorMessage(error ?? data, 'アカウントの削除に失敗しました'), 'error');
       }
     } catch (err) {
       console.error('Failed to remove account', err);
@@ -391,17 +360,12 @@ export function useAuthAccounts({
     setAddAccountLoading(true);
     try {
       const sId = addAccountServerId || (servers[0]?.id || 'default');
-      const res = await trackedFetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          serverId: sId,
-          username: addAccountUsername.trim(),
-          password: addAccountPassword,
-        }),
+      const { data, error, response } = await authApi.login({
+        serverId: sId,
+        username: addAccountUsername.trim(),
+        password: addAccountPassword,
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (response.ok && data?.success) {
         setIsLoggedIn(true);
         setCurrentUsername(data.username);
         if (data.accounts) {
@@ -417,7 +381,7 @@ export function useAuthAccounts({
         setAddAccountError('');
         callbacksRef.current.onAccountContextReset();
       } else {
-        setAddAccountError(data.error || '接続に失敗しました');
+        setAddAccountError(apiErrorMessage(error ?? data, '接続に失敗しました'));
       }
     } catch (err) {
       setAddAccountError(getFetchErrorMessage(err, 'サーバーとの通信に失敗しました'));
@@ -456,8 +420,6 @@ export function useAuthAccounts({
     setPasswordInput,
     loginLoading,
     loginError,
-    authFetch,
-    handleAuthRequiredError,
     checkAuthStatus,
     handleLogin,
     handleOAuthLogin,

@@ -5,10 +5,6 @@ import jakarta.servlet.ServletException
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.core.Ordered
-import org.springframework.core.annotation.Order
-import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import java.io.IOException
 import java.net.URI
@@ -19,13 +15,10 @@ import java.util.regex.Pattern
  * CSRF 対策（多層防御）: 状態変更系 API (POST/PUT/PATCH/DELETE) で Origin ヘッダーが付与されている場合、
  * 同一オリジンまたは許可済みオリジン (cors.allowed-origin-patterns) 以外からのリクエストを 403 で拒否する。
  * Origin が無いリクエスト（非ブラウザクライアント等）は対象外。セッション Cookie の SameSite 属性と併用する。
+ * Servlet コンテナ自動登録による二重実行を防ぐため @Component は付与せず、SecurityConfig から SecurityFilterChain にのみ登録する。
  */
-@Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 20)
 class SameOriginRequestFilter(
-    @Value("\${app.security.origin-check.enabled:true}")
     private val enabled: Boolean,
-    @Value("\${cors.allowed-origin-patterns:http://localhost:3000,http://localhost:8080,capacitor://localhost,ionic://localhost}")
     allowedOriginPatterns: String
 ) : OncePerRequestFilter() {
 

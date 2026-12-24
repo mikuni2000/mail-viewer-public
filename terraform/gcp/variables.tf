@@ -18,7 +18,7 @@ variable "app_name" {
 variable "github_repo" {
   description = "GitHub repository in owner/repo format for Workload Identity Federation"
   type        = string
-  default     = "mikuni2000/mail-viewer-public"
+  default     = "mikuni2000/mail-viewer"
 }
 
 variable "app_cpu" {

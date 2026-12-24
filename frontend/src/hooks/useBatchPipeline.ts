@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useRef, useCallback } from 'react';
 
 // バッチ操作（移動・振り分け・削除・全件操作）のチャンクサイズ（50件単位）

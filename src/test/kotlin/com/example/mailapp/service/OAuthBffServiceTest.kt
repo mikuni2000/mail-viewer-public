@@ -301,9 +301,18 @@ internal class OAuthBffServiceTest {
         val session = MockHttpSession()
         val authUri = service.startAuthorization("keycloak", "/", MockHttpServletRequest(), session)
         val params = UriComponentsBuilder.fromUri(authUri).build().queryParams
-        val idToken = encodeFakeJwt(
-            """{"sub":"sub-alice","sid":"sid-999","preferred_username":"alice","email":"alice@example.com","nonce":"${params.getFirst("nonce")}"}"""
+        val expSecNow = (System.currentTimeMillis() / 1000L) + 300L
+        val idHeader = Base64.getUrlEncoder().withoutPadding().encodeToString(
+            """{"alg":"RS256","kid":"kid-1","typ":"JWT"}""".toByteArray(StandardCharsets.UTF_8)
         )
+        val idPayload = Base64.getUrlEncoder().withoutPadding().encodeToString(
+            """{"sub":"sub-alice","sid":"sid-999","aud":"mail-viewer-bff","exp":$expSecNow,"preferred_username":"alice","email":"alice@example.com","nonce":"${params.getFirst("nonce")}"}""".toByteArray(StandardCharsets.UTF_8)
+        )
+        val idSigningInput = "$idHeader.$idPayload"
+        val idSigner = Signature.getInstance("SHA256withRSA")
+        idSigner.initSign(keyPair.private)
+        idSigner.update(idSigningInput.toByteArray(StandardCharsets.US_ASCII))
+        val idToken = "$idSigningInput.${Base64.getUrlEncoder().withoutPadding().encodeToString(idSigner.sign())}"
         fakeHttp.nextPostResponse = OAuthBffService.HttpResponseData(
             200,
             """{"access_token":"kc-access-1","refresh_token":"kc-refresh-1","expires_in":60,"id_token":"$idToken"}"""

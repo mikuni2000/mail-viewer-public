@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState } from 'react';
 import { AiMailAnalysis, AiPromptPreview } from '../../types/mail';
 import { Modal, ModalCloseButton } from '../common/Modal';

@@ -1,18 +1,17 @@
-'use client';
-
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
-  FolderInfo,
   MailSummary,
   SearchCondition,
   isSentOrDraftsFolder,
-  formatFolderDisplayName,
   getUrlFolder,
   getFolderQueryString,
 } from '../types/mail';
+import { clearAccountQueries } from '../api/queryClient';
 import { useNetworkStatus } from '../utils/networkActivity';
+import { useToast } from './useToast';
+import { useFolderState } from './useFolderState';
 import { useDomainInfo } from './useDomainInfo';
-import { useAuthAccounts, ConfirmModalConfig } from './useAuthAccounts';
+import { useAuthAccounts } from './useAuthAccounts';
 import { useAiMailAnalysis } from './useAiMailAnalysis';
 import { useNewMailPolling } from './useNewMailPolling';
 import { useMailBatchActions } from './useMailBatchActions';
@@ -20,6 +19,7 @@ import { useMailSearch, SortOrder } from './useMailSearch';
 import { useMailListStream } from './useMailListStream';
 import { useMailDetail } from './useMailDetail';
 import { useMailSelection } from './useMailSelection';
+import { useViewerNavigation } from './useViewerNavigation';
 
 export interface UseMailViewerOptions {
   appName: string;
@@ -34,34 +34,15 @@ export function useMailViewer({
 }: UseMailViewerOptions) {
   const singlePaneActive = isSinglePane || isMobile;
 
-  // フォルダー状態
-  const [folders, setFolders] = useState<FolderInfo[]>([]);
-  const [foldersLoading, setFoldersLoading] = useState<boolean>(false);
-  const foldersLoadingRef = useRef<boolean>(false);
+  const { folders, setFolders, foldersLoading, setFoldersLoading, foldersLoadingRef } =
+    useFolderState();
+  const { toast, setToast, showToast, confirmModalConfig, setConfirmModalConfig } = useToast();
   const backgroundStatus = useNetworkStatus();
-  const [currentFolder, setCurrentFolder] = useState<string>(() => getUrlFolder() || 'INBOX');
-  const currentFolderInfo = folders.find((f) => f.fullName === currentFolder);
-  const isSentOrDraft = isSentOrDraftsFolder(currentFolder, currentFolderInfo?.role);
 
-  const listScrollRef = useRef<HTMLDivElement>(null);
-  const savedListScrollTopRef = useRef<number>(0);
-
-  // 共通UXフィードバック（トースト・確認）
-  const toastIdRef = useRef(0);
-  const [toast, setToast] = useState<{
-    id?: number;
-    message: string;
-    type?: 'info' | 'success' | 'warning' | 'error';
-  } | null>(null);
-
-  const showToast = useCallback(
-    (message: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
-      setToast({ id: ++toastIdRef.current, message, type });
-    },
-    []
-  );
-
-  const [confirmModalConfig, setConfirmModalConfig] = useState<ConfirmModalConfig | null>(null);
+  const initialFolderRef = useRef<string>(getUrlFolder() || 'INBOX');
+  const currentFolderRef = useRef<string>(initialFolderRef.current);
+  const listScrollRefProxy = useRef<HTMLDivElement>(null);
+  const savedListScrollTopRefProxy = useRef<number>(0);
 
   // 循環コールバック用の遅延参照ブリッジ
   const flushPendingSingleActionsRef = useRef<() => Promise<void>>(async () => {});
@@ -83,8 +64,8 @@ export function useMailViewer({
       condition?: SearchCondition | string
     ) => Promise<void>
   >(async () => {});
+  const setCurrentFolderRef = useRef<React.Dispatch<React.SetStateAction<string>>>(() => {});
   const clearDetailFetchTimerRef = useRef<() => void>(() => {});
-  const clearDetailCacheRef = useRef<() => void>(() => {});
   const setCheckedUidsRef = useRef<React.Dispatch<React.SetStateAction<Set<number>>>>(() => {});
   const setContextMenuPosRef = useRef<
     React.Dispatch<React.SetStateAction<{ x: number; y: number } | null>>
@@ -105,10 +86,6 @@ export function useMailViewer({
 
   const dispatchClearDetailFetchTimer = useCallback(() => {
     clearDetailFetchTimerRef.current();
-  }, []);
-
-  const dispatchClearDetailCache = useCallback(() => {
-    clearDetailCacheRef.current();
   }, []);
 
   const dispatchLoadFolders = useCallback(() => loadFoldersRef.current(), []);
@@ -132,7 +109,8 @@ export function useMailViewer({
     setConfirmModalConfig,
     onAuthenticatedLoad: (folder) => {
       void loadFoldersRef.current();
-      setCurrentFolder(folder);
+      currentFolderRef.current = folder;
+      setCurrentFolderRef.current(folder);
       void loadEmailsRef.current(folder, 1);
     },
     onAccountContextReset: () => {
@@ -147,12 +125,12 @@ export function useMailViewer({
   const polling = useNewMailPolling({
     isMobile,
     isLoggedIn: auth.isLoggedIn,
-    currentFolder,
+    activeAccountId: auth.activeAccountId,
+    currentFolder: currentFolderRef.current,
     folders,
     setFolders,
     setFoldersLoading,
     foldersLoadingRef,
-    authFetch: auth.authFetch,
     showToast,
     flushPendingMoveAndDispatch: () => flushPendingMoveAndDispatchRef.current(),
     onFolderChange: (folder) => handleFolderChangeRef.current(folder),
@@ -178,15 +156,23 @@ export function useMailViewer({
         detailState.setViewMode('list');
       }
       selection.clearCheckedUids();
-      void list.loadEmails(currentFolder, 1, false, query, since, target, offset, sort, condition);
+      void list.loadEmails(
+        currentFolderRef.current,
+        1,
+        false,
+        query,
+        since,
+        target,
+        offset,
+        sort,
+        condition
+      );
     },
   });
 
   // メール一覧ストリーミング・ページングフック
   const list = useMailListStream({
-    authFetch: auth.authFetch,
-    handleAuthRequiredError: auth.handleAuthRequiredError,
-    currentFolder,
+    currentFolder: currentFolderRef.current,
     activeQuery: search.activeQuery,
     activeSince: search.activeSince,
     activeTarget: search.activeTarget,
@@ -197,12 +183,11 @@ export function useMailViewer({
     setCheckedUids: dispatchSetCheckedUids,
     setSortSupported: search.setSortSupported,
     clearDetailFetchTimer: dispatchClearDetailFetchTimer,
-    clearDetailCache: dispatchClearDetailCache,
     loadFolders: dispatchLoadFolders,
     flushPendingSingleActionsRef,
     replenishFromPrefetchRef,
-    listScrollRef,
-    savedListScrollTopRef,
+    listScrollRef: listScrollRefProxy,
+    savedListScrollTopRef: savedListScrollTopRefProxy,
   });
 
   loadEmailsRef.current = list.loadEmails;
@@ -210,20 +195,18 @@ export function useMailViewer({
   // メール詳細・0ms プリレンダリングフック
   const detailState = useMailDetail({
     singlePaneActive,
-    currentFolder,
+    currentFolder: currentFolderRef.current,
     folders,
     setFolders,
     emailsRef: list.emailsRef,
     setEmails: list.setEmails,
     prefetchedEmailsRef: list.prefetchedEmailsRef,
-    authFetch: auth.authFetch,
     setCheckedUids: dispatchSetCheckedUids,
     setContextMenuPos: dispatchSetContextMenuPos,
     inFlightMovePromisesRef: polling.inFlightMovePromisesRef,
   });
 
   clearDetailFetchTimerRef.current = detailState.clearDetailFetchTimer;
-  clearDetailCacheRef.current = detailState.clearDetailCache;
 
   // チェックボックス選択・キーボード移動・右クリックメニューフック
   const selection = useMailSelection({
@@ -231,12 +214,52 @@ export function useMailViewer({
     emailsRef: list.emailsRef,
     selectedUidRef: detailState.selectedUidRef,
     setSelectedUid: detailState.setSelectedUid,
-    currentFolder,
+    currentFolder: currentFolderRef.current,
     selectEmail: detailState.selectEmail,
   });
 
   setCheckedUidsRef.current = selection.setCheckedUids;
   setContextMenuPosRef.current = selection.setContextMenuPos;
+
+  // ナビゲーション・履歴・タイトル・スクロール管理フック
+  const navigation = useViewerNavigation({
+    appName,
+    singlePaneActive,
+    isLoggedIn: auth.isLoggedIn,
+    folders,
+    viewMode: detailState.viewMode,
+    setViewMode: detailState.setViewMode,
+    currentPage: list.currentPage,
+    totalPages: list.totalPages,
+    setCurrentPage: list.setCurrentPage,
+    activeQuery: search.activeQuery,
+    activeSince: search.activeSince,
+    activeTarget: search.activeTarget,
+    activeOffset: search.activeOffset,
+    activeCondition: search.activeCondition,
+    searchSinceInput: search.searchSinceInput,
+    sortOrder: search.sortOrder,
+    resetSearchState: search.resetSearchState,
+    resetListState: list.resetListState,
+    loadEmails: list.loadEmails,
+    clearSelectionState: detailState.clearSelectionState,
+    clearCheckedUids: selection.clearCheckedUids,
+    clearDetailFetchTimer: detailState.clearDetailFetchTimer,
+    clearDetailCache: detailState.clearDetailCache,
+    backToList: detailState.backToList,
+    loadFolderCounts: polling.loadFolderCounts,
+    setNewMailFolders: polling.setNewMailFolders,
+    clearNewMailNotice: () => polling.setNewMailNotice(null),
+    resetPollTimerRef: polling.resetPollTimerRef,
+  });
+
+  currentFolderRef.current = navigation.currentFolder;
+  setCurrentFolderRef.current = navigation.setCurrentFolder;
+  handleFolderChangeRef.current = navigation.handleFolderChange;
+
+  const currentFolder = navigation.currentFolder;
+  const currentFolderInfo = folders.find((f) => f.fullName === currentFolder);
+  const isSentOrDraft = isSentOrDraftsFolder(currentFolder, currentFolderInfo?.role);
 
   // 送信元ドメイン登録情報 (RDAP / WHOIS)
   const { authDomainInfo, authDomainLoading, shouldShowDomainAge } = useDomainInfo(
@@ -246,7 +269,6 @@ export function useMailViewer({
 
   // AI 分析フック
   const aiAnalysis = useAiMailAnalysis({
-    authFetch: auth.authFetch,
     currentFolder,
     showToast,
     onAnalysisSuccess: (uid, summary) => {
@@ -260,209 +282,8 @@ export function useMailViewer({
     },
   });
 
-  resetViewerContextRef.current = (mode) => {
-    if (mode === 'accountReset') {
-      detailState.clearDetailCache();
-      resetTrackingRefs.current.clearUidNext();
-      resetTrackingRefs.current.resetInitial();
-      detailState.clearSelectionState();
-      selection.clearCheckedUids();
-      detailState.setViewMode('list');
-      search.resetSearchState();
-
-      setCurrentFolder('INBOX');
-      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-      const newUrl = `${pathname}${getFolderQueryString('INBOX')}`;
-      window.history.pushState({ folder: 'INBOX' }, '', newUrl);
-
-      void loadFoldersRef.current();
-      void list.loadEmails(
-        'INBOX',
-        1,
-        false,
-        '',
-        search.searchSinceInput,
-        'header',
-        0,
-        search.sortOrder,
-        'all'
-      );
-      return;
-    }
-
-    setFolders([]);
-    list.resetListState({ clearPageMeta: true });
-    detailState.setViewMode('list');
-    detailState.clearSelectionState();
-    selection.clearCheckedUids();
-    search.resetSearchState();
-    detailState.clearDetailCache();
-    resetTrackingRefs.current.clearNotice();
-    resetTrackingRefs.current.clearLastPolledAt();
-    resetTrackingRefs.current.clearUidNext();
-    resetTrackingRefs.current.resetInitial();
-  };
-
-  // 1. 初期ロード（認証状態の確認）
-  useEffect(() => {
-    void auth.checkAuthStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // 2. ブラウザの「戻る」「進む」ボタン（popstate）対応
-  useEffect(() => {
-    function handlePopState() {
-      const urlFolder = getUrlFolder() || 'INBOX';
-
-      if (singlePaneActive) {
-        if (detailState.viewMode === 'detail') {
-          detailState.backToList();
-        }
-        if (urlFolder !== currentFolder) {
-          setCurrentFolder(urlFolder);
-          list.setCurrentPage(1);
-          detailState.clearSelectionState();
-          selection.clearCheckedUids();
-          void list.loadEmails(urlFolder, 1);
-        }
-      } else {
-        setCurrentFolder(urlFolder);
-        list.setCurrentPage(1);
-        detailState.clearSelectionState();
-        selection.clearCheckedUids();
-        void list.loadEmails(urlFolder, 1);
-      }
-    }
-
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [singlePaneActive, detailState.viewMode, currentFolder]);
-
-  // 3. ページタイトル（document.title）の動的更新: フォルダ名と未読数を反映
-  useEffect(() => {
-    if (!auth.isLoggedIn) {
-      document.title = appName;
-      return;
-    }
-
-    const folderInfo = folders.find((f) => f.fullName === currentFolder);
-    const unreadCount = folderInfo?.unreadCount;
-    const displayName = formatFolderDisplayName(currentFolder);
-    if (unreadCount && unreadCount > 0) {
-      document.title = `(${unreadCount}) ${displayName} - ${appName}`;
-    } else {
-      document.title = `${displayName} - ${appName}`;
-    }
-  }, [auth.isLoggedIn, currentFolder, folders, appName]);
-
-  function refreshEmails(clearCache: boolean = false) {
-    polling.resetPollTimerRef.current?.();
-    polling.setNewMailFolders((prev) => prev.filter((f) => f !== currentFolder));
-    void list.loadEmails(currentFolder, list.currentPage, clearCache);
-    void polling.loadFolderCounts(false, true);
-  }
-
-  const refreshFromNewMailNotice = () => {
-    polling.setNewMailNotice(null);
-    polling.setNewMailFolders((prev) => prev.filter((f) => f !== currentFolder));
-    search.resetSearchState({ resetTarget: true });
-    detailState.backToList();
-    void list.loadEmails(
-      currentFolder,
-      1,
-      false,
-      '',
-      search.activeSince,
-      'header',
-      0,
-      search.sortOrder,
-      'all'
-    );
-    void polling.loadFolderCounts();
-  };
-
-  const navigateToFolderFromNotice = (targetFolder: string) => {
-    polling.setNewMailNotice(null);
-    handleFolderChange(targetFolder);
-  };
-
-  function handleFolderChange(newFolder: string) {
-    if (newFolder === currentFolder) return;
-    polling.setNewMailFolders((prev) => prev.filter((f) => f !== newFolder));
-    detailState.clearDetailCache();
-    setCurrentFolder(newFolder);
-    list.resetListState();
-    detailState.clearSelectionState();
-    selection.clearCheckedUids();
-    detailState.setViewMode('list');
-    search.resetSearchState();
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-    const newUrl = `${pathname}${getFolderQueryString(newFolder)}`;
-    window.history.pushState({ folder: newFolder }, '', newUrl);
-    void list.loadEmails(
-      newFolder,
-      1,
-      false,
-      '',
-      search.searchSinceInput,
-      'header',
-      0,
-      search.sortOrder,
-      'all'
-    );
-  }
-  handleFolderChangeRef.current = handleFolderChange;
-
-  function resetToInitialView() {
-    detailState.clearDetailFetchTimer();
-    detailState.clearDetailCache();
-    setCurrentFolder('INBOX');
-    list.resetListState();
-    detailState.selectedUidRef.current = null;
-    detailState.clearSelectionState();
-    selection.clearCheckedUids();
-    detailState.setViewMode('list');
-    search.resetSearchState({ hidePanel: true });
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-    const newUrl = `${pathname}${getFolderQueryString('INBOX')}`;
-    window.history.pushState({ folder: 'INBOX' }, '', newUrl);
-    void list.loadEmails(
-      'INBOX',
-      1,
-      false,
-      '',
-      search.searchSinceInput,
-      'header',
-      0,
-      search.sortOrder,
-      'all'
-    );
-  }
-
-  // ページ切り替え
-  function goToPage(targetPage: number) {
-    if (targetPage < 1 || (list.totalPages > 0 && targetPage > list.totalPages)) return;
-    list.setCurrentPage(targetPage);
-    if (!singlePaneActive) {
-      detailState.clearSelectionState();
-    }
-    selection.clearCheckedUids();
-    void list.loadEmails(
-      currentFolder,
-      targetPage,
-      false,
-      search.activeQuery,
-      search.activeSince,
-      search.activeTarget,
-      search.activeOffset,
-      search.sortOrder
-    );
-  }
-
   // バッチ操作・単発アクションフック
   const batchActions = useMailBatchActions({
-    authFetch: auth.authFetch,
     showToast,
     folders,
     setFolders,
@@ -484,7 +305,6 @@ export function useMailViewer({
     prefetchedEmailsRef: list.prefetchedEmailsRef,
     removedUidsRef: list.removedUidsRef,
     selectedUidRef: detailState.selectedUidRef,
-    mailDetailCacheRef: detailState.mailDetailCacheRef,
     clearDetailFetchTimer: detailState.clearDetailFetchTimer,
     trackMovePromise: polling.trackMovePromise,
     selectEmail: detailState.selectEmail,
@@ -497,37 +317,60 @@ export function useMailViewer({
   flushPendingMoveAndDispatchRef.current = batchActions.flushPendingMoveAndDispatch;
   replenishFromPrefetchRef.current = batchActions.replenishFromPrefetch;
 
-  // フォルダ・ページ・検索条件が変わったら一覧の保存スクロール位置をリセット
-  useEffect(() => {
-    savedListScrollTopRef.current = 0;
-  }, [
-    currentFolder,
-    list.currentPage,
-    search.activeQuery,
-    search.activeSince,
-    search.activeTarget,
-    search.activeCondition,
-  ]);
+  resetViewerContextRef.current = (mode) => {
+    clearAccountQueries();
+    if (mode === 'accountReset') {
+      resetTrackingRefs.current.clearUidNext();
+      resetTrackingRefs.current.resetInitial();
+      detailState.clearSelectionState();
+      selection.clearCheckedUids();
+      detailState.setViewMode('list');
+      search.resetSearchState();
 
-  // 単一ペイン（スマホ版・PC切替式）で一覧表示に戻った際に保存済みスクロール位置を復元
-  useEffect(() => {
-    if (
-      (!singlePaneActive || detailState.viewMode === 'list') &&
-      listScrollRef.current &&
-      savedListScrollTopRef.current > 0
-    ) {
-      listScrollRef.current.scrollTop = savedListScrollTopRef.current;
+      currentFolderRef.current = 'INBOX';
+      navigation.setCurrentFolder('INBOX');
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+      const newUrl = `${pathname}${getFolderQueryString('INBOX')}`;
+      window.history.pushState({ folder: 'INBOX' }, '', newUrl);
+
+      void loadFoldersRef.current();
+      void list.loadEmails(
+        'INBOX',
+        1,
+        false,
+        '',
+        search.searchSinceInput,
+        'header',
+        0,
+        search.sortOrder,
+        'all'
+      );
+      return;
     }
-  }, [singlePaneActive, detailState.viewMode]);
 
-  const handleListScroll = useCallback(
-    (e: React.UIEvent<HTMLDivElement>) => {
-      if (!singlePaneActive || detailState.viewMode === 'list') {
-        savedListScrollTopRef.current = e.currentTarget.scrollTop;
-      }
-    },
-    [singlePaneActive, detailState.viewMode]
-  );
+    list.resetListState({ clearPageMeta: true });
+    detailState.setViewMode('list');
+    detailState.clearSelectionState();
+    selection.clearCheckedUids();
+    search.resetSearchState();
+    resetTrackingRefs.current.clearNotice();
+    resetTrackingRefs.current.clearLastPolledAt();
+    resetTrackingRefs.current.clearUidNext();
+    resetTrackingRefs.current.resetInitial();
+  };
+
+  // 初期ロード（認証状態の確認）
+  useEffect(() => {
+    void auth.checkAuthStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // navigation 側の listScrollRef と list 側で参照する proxy を同期
+  useEffect(() => {
+    (listScrollRefProxy as React.MutableRefObject<HTMLDivElement | null>).current =
+      navigation.listScrollRef.current;
+  });
+  savedListScrollTopRefProxy.current = navigation.savedListScrollTopRef.current;
 
   return {
     isLoggedIn: auth.isLoggedIn,
@@ -613,11 +456,11 @@ export function useMailViewer({
     contextMenuPos: selection.contextMenuPos,
     handleMailContextMenu: selection.handleMailContextMenu,
     closeContextMenu: selection.closeContextMenu,
-    listScrollRef,
-    handleListScroll,
+    listScrollRef: navigation.listScrollRef,
+    handleListScroll: navigation.handleListScroll,
     detailScrollRef: detailState.detailScrollRef,
-    handleFolderChange,
-    resetToInitialView,
+    handleFolderChange: navigation.handleFolderChange,
+    resetToInitialView: navigation.resetToInitialView,
     handleLogin: auth.handleLogin,
     handleOAuthLogin: auth.handleOAuthLogin,
     oauthProviders: auth.oauthProviders,
@@ -625,12 +468,12 @@ export function useMailViewer({
     appUser: auth.appUser,
     handleLogout: auth.handleLogout,
     loadEmails: list.loadEmails,
-    refreshEmails,
+    refreshEmails: navigation.refreshEmails,
     handleSearchSubmit: search.handleSearchSubmit,
     handlePeriodPrev: search.handlePeriodPrev,
     handlePeriodNext: search.handlePeriodNext,
     handleSearchClear: search.handleSearchClear,
-    goToPage,
+    goToPage: navigation.goToPage,
     selectEmail: detailState.selectEmail,
     backToList: detailState.backToList,
     toggleCheck: selection.toggleCheck,
@@ -662,8 +505,8 @@ export function useMailViewer({
     newMailNotice: polling.newMailNotice,
     newMailFolders: polling.newMailFolders,
     dismissNewMailNotice: polling.dismissNewMailNotice,
-    refreshFromNewMailNotice,
-    navigateToFolderFromNotice,
+    refreshFromNewMailNotice: navigation.refreshFromNewMailNotice,
+    navigateToFolderFromNotice: navigation.navigateToFolderFromNotice,
     lastPolledAt: polling.lastPolledAt,
     quota: polling.quota,
     backgroundStatus,
@@ -675,3 +518,5 @@ export function useMailViewer({
     ...aiAnalysis,
   };
 }
+
+export type MailViewerState = ReturnType<typeof useMailViewer>;

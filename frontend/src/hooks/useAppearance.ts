@@ -1,5 +1,3 @@
-'use client';
-
 import { useState, useEffect, useCallback } from 'react';
 
 export type ThemeMode = 'light-blue' | 'light-orange' | 'light-gray' | 'dark';

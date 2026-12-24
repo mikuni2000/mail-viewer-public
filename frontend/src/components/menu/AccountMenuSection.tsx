@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { AccountSession } from '../../types/mail';
 import { CheckIcon, PlusIcon, SwitchAccountIcon, TrashIcon } from '../common/MailIcons';

@@ -1,7 +1,6 @@
-'use client';
-
 import React from 'react';
 import { MailDetail, MailSummary } from '../types/mail';
+import { detailCache } from '../api/detailCache';
 
 export interface UseOptimisticMailListOptions {
   currentFolder: string;
@@ -20,7 +19,6 @@ export interface UseOptimisticMailListOptions {
   prefetchedEmailsRef: React.MutableRefObject<MailSummary[]>;
   removedUidsRef: React.MutableRefObject<Set<number>>;
   selectedUidRef: React.MutableRefObject<number | null>;
-  mailDetailCacheRef: React.MutableRefObject<Map<number, MailDetail>>;
   clearDetailFetchTimer: () => void;
   callbacksRef: React.MutableRefObject<{
     selectEmail: (uid: number, folder?: string, replaceHistory?: boolean, deferDetailFetch?: boolean) => void;
@@ -45,7 +43,6 @@ export function useOptimisticMailList({
   prefetchedEmailsRef,
   removedUidsRef,
   selectedUidRef,
-  mailDetailCacheRef,
   clearDetailFetchTimer,
   callbacksRef,
 }: UseOptimisticMailListOptions) {
@@ -115,7 +112,7 @@ export function useOptimisticMailList({
       targets.forEach((id) => next.delete(id));
       return next;
     });
-    targets.forEach((uid) => mailDetailCacheRef.current.delete(uid));
+    detailCache.remove(targets);
     setTotalMessages((prev) => Math.max(0, prev - targets.length));
 
     return unreadCountDiff;

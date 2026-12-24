@@ -1,9 +1,8 @@
-'use client';
-
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Modal, ModalCloseButton } from '../common/Modal';
-import { LoginHistoryGroup, LoginHistoryResponse } from '../../types/mail';
-import { createAuthFetch } from '../../utils/mailApi';
+import { LoginHistoryGroup } from '../../types/mail';
+import { loginHistoryQuery } from '../../api/queries';
 
 export interface LoginHistoryModalProps {
   isOpen: boolean;
@@ -31,40 +30,19 @@ function formatAuthType(authType: string, provider?: string | null): string {
 }
 
 export function LoginHistoryModal({ isOpen, onClose, activeAccountId = '' }: LoginHistoryModalProps) {
-  const [data, setData] = useState<LoginHistoryResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [selectedTab, setSelectedTab] = useState<'account' | 'app'>('account');
-
-  const fetchHistory = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const authFetch = createAuthFetch(() => activeAccountId);
-      const res = await authFetch('/api/login-history');
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
-      }
-      const typed = json as LoginHistoryResponse;
-      setData(typed);
-      if (!typed.activeAccount && typed.appUser) {
-        setSelectedTab('app');
-      } else if (typed.activeAccount) {
-        setSelectedTab('account');
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '取得に失敗しました');
-    } finally {
-      setLoading(false);
-    }
-  }, [activeAccountId]);
+  const {
+    data = null,
+    isFetching: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({ ...loginHistoryQuery(activeAccountId), enabled: isOpen });
+  const error = queryError ? (queryError instanceof Error ? queryError.message : '取得に失敗しました') : '';
 
   useEffect(() => {
-    if (isOpen) {
-      fetchHistory();
-    }
-  }, [isOpen, fetchHistory]);
+    if (!data) return;
+    setSelectedTab(!data.activeAccount && data.appUser ? 'app' : 'account');
+  }, [data]);
 
   const hasBoth = Boolean(data?.activeAccount && data?.appUser);
   const currentGroup: LoginHistoryGroup | null | undefined =
@@ -104,7 +82,7 @@ export function LoginHistoryModal({ isOpen, onClose, activeAccountId = '' }: Log
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={fetchHistory}
+            onClick={() => void refetch()}
             disabled={loading}
             style={{ fontSize: '0.78rem', padding: '4px 10px' }}
           >

@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { formatFileSize, MailDetail } from '../../types/mail';
 import { PaperclipIcon } from '../common/MailIcons';

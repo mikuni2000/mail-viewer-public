@@ -36,32 +36,51 @@ mail-viewer/
 │   │   ├── kotlin/com/example/mailapp/
 │   │   │   ├── MailApplication.kt        # Spring Boot メイン起動クラス
 │   │   │   │
-│   │   │   ├── client/                   # プロトコル非依存クライアント抽象層
-│   │   │   │   ├── MailClient.kt         # プロトコル非依存（IMAP/Gmail API/Graph API等）メール操作インターフェース
+│   │   │   ├── client/                   # プロトコル非依存クライアント抽象層（細粒度インターフェース群）
+│   │   │   │   ├── MailClient.kt         # 細粒度クライアント群を束ねる統合インターフェース
+│   │   │   │   ├── MailConnectionClient.kt # 接続検証・クォータ取得インターフェース
+│   │   │   │   ├── MailFolderClient.kt   # フォルダー一覧・通数・CRUD・EML取り込みインターフェース
+│   │   │   │   ├── MailMessageQueryClient.kt # メール一覧・検索・SSEストリーミング・UID取得インターフェース
+│   │   │   │   ├── MailMessageDetailClient.kt # 詳細・添付・生EML取得インターフェース
+│   │   │   │   ├── MailMessageCommandClient.kt # フラグ・既読・削除・移動・振り分けインターフェース
+│   │   │   │   ├── MailCredentials.kt / MailPageQuery.kt # 認証情報・検索クエリ値オブジェクト
 │   │   │   │   ├── MailFolder.kt         # プロトコル非依存フォルダーモデルインターフェース
 │   │   │   │   ├── MailClientException.kt # メール操作共通基底例外（実行時例外）
 │   │   │   │   ├── MailBusyException.kt  # IMAP 同時接続枠枯渇時のビジー例外（503 応答）
 │   │   │   │   └── MailAuthenticationException.kt # 認証失敗専用例外
 │   │   │   │
 │   │   │   ├── config/                   # 設定・構成コンポーネント
+│   │   │   │   ├── AiProperties.kt / OAuthProperties.kt # AI診断・OAuth2/OIDC 設定プロパティ
 │   │   │   │   ├── ImapProperties.kt     # application.properties (imap.*) バインド設定（SMTP/サーバープロファイル含む）
+│   │   │   │   ├── OpenApiConfig.kt      # springdoc-openapi 3.1 スキーマ定義・共通エラーレスポンス設定
 │   │   │   │   ├── RedisConfig.kt        # cache.type=redis 用 RedisTemplate 設定 (JSON シリアライザ)
 │   │   │   │   ├── RedisSessionConfig.kt # spring.session.store-type=redis 用セッション設定 (JSON シリアライザ)
-│   │   │   │   ├── SecurityConfig.kt     # セキュリティフィルター登録・設定
-│   │   │   │   └── WebConfig.kt          # SPA 用内部フォワード (/mobile 等) & CORS許可設定（ネイティブ/ローカル開発用）
+│   │   │   │   ├── SecurityConfig.kt     # Spring Security SecurityFilterChain（Deny-by-Default / ヘッダー / CORS / Origin 検証統合）
+│   │   │   │   └── WebConfig.kt          # SPA/MPA 用内部フォワード (/mobile 等) & @CurrentMailAccount リゾルバー登録
 │   │   │   │
-│   │   │   ├── controller/               # REST API エンドポイント層 & 共通例外ハンドリング
-│   │   │   │   ├── MailController.kt     # /api/login, /api/messages 等（MailClient に依存しプロトコル非依存化）
+│   │   │   ├── controller/               # 機能別 REST API コントローラー層 & 共通例外ハンドリング
+│   │   │   │   ├── AuthController.kt     # /api/status, /api/login, /api/logout, /api/accounts/*
+│   │   │   │   ├── FolderController.kt   # /api/folders, /api/folders/counts, /api/folders/rename, /api/folders/append-eml, /api/quota
+│   │   │   │   ├── MailMessageController.kt # /api/messages, /api/messages/stream, /api/messages/{uid}, /api/messages/batch-*
 │   │   │   │   ├── MailSendController.kt # /api/messages/send, /api/messages/drafts（JSON / Multipart 両対応）
+│   │   │   │   ├── DomainInfoController.kt # /api/domain-info（RDAP / WHOIS ドメイン登録情報照会）
+│   │   │   │   ├── DebugController.kt    # /api/debug/info（認証必須の非機密サーバー設定・Redis診断情報）
 │   │   │   │   ├── SortRuleController.kt # /api/sort-rules（振り分けルール取得・保存・テスト・XMLインポート/エクスポート）
+│   │   │   │   ├── AiAnalysisController.kt # /api/messages/{uid}/ai-analysis（AI診断・プロンプトプレビュー）
 │   │   │   │   ├── LoginHistoryController.kt # /api/login-history（ログイン中アカウントのログイン履歴取得）
+│   │   │   │   ├── OAuthController.kt    # /api/oauth2/authorize, /callback, /backchannel-logout
+│   │   │   │   ├── ControllerValidation.kt / ApiExceptions.kt # 入力バリデーション共通処理・API例外定義
 │   │   │   │   └── GlobalExceptionHandler.kt # @RestControllerAdvice によるドメイン例外・バリデーション例外の一元変換
 │   │   │   │
-│   │   │   ├── security/                 # セッション暗号化・アカウント解決層
+│   │   │   ├── security/                 # Spring Security 認証・セッション暗号化・アカウント解決層
+│   │   │   │   ├── SessionAuthenticationFilter.kt # HttpSession + X-Account-Id から SecurityContext へ認証情報を設定
+│   │   │   │   ├── MailViewerPrincipal.kt # 認証済みプリンシパル（メールアカウント / OIDC アプリユーザー）
+│   │   │   │   ├── CurrentMailAccount.kt / CurrentMailAccountArgumentResolver.kt # @CurrentMailAccount 引数リゾルバー
+│   │   │   │   ├── PathBasedCacheControlHeaderWriter.kt # パス別 Cache-Control ヘッダー付与（/api/** は no-store）
+│   │   │   │   ├── SameOriginRequestFilter.kt # 状態変更APIの Origin 検証（CSRF 多層防御）
 │   │   │   │   ├── SessionPasswordCrypto.kt # HttpSession / Redis 保存用 AES-256-GCM パスワード暗号化・復号化
 │   │   │   │   ├── LoginRateLimiter.kt   # ログイン失敗の連続をIP/アカウント単位で制限
-│   │   │   │   ├── SecurityHeadersFilter.kt # セキュリティヘッダー付与・API の no-store
-│   │   │   │   ├── SameOriginRequestFilter.kt # 状態変更APIの Origin 検証（CSRF 多層防御）
+│   │   │   │   ├── AppSessionValidator.kt / OAuthTokenRefresher.kt / OidcSessionRegistry.kt # OIDC セッション管理
 │   │   │   │   └── SessionAccountResolver.kt # マルチアカウント解決・24時間絶対有効期限検証・レガシー互換コンポーネント
 │   │   │   │
 │   │   │   ├── service/                  # コア業務ロジック層
@@ -141,98 +160,104 @@ mail-viewer/
 │   │   │       └── LoginRequest.kt       # ログイン入力リクエスト（serverId, username, password）
 │   │   │
 │   │   └── resources/
-│   │       ├── application.properties    # ポート番号(8080)やIMAP/SMTPサーバー設定、キャッシュ切替設定
-│   │       └── static/                   # Next.js の静的エクスポート成果物（Tomcat配信）
+│   │       ├── application.properties    # ポート番号(8080)やIMAP/SMTPサーバー設定、キャッシュ切替設定、springdoc設定
+│   │       └── static/                   # Vite MPA の静的ビルド成果物（Tomcat配信）
 │   │           ├── index.html            # PC版 Web UI
 │   │           ├── mobile/index.html     # スマホ版 Web UI
-│   │           └── _next/                # ビルド済み JS / CSS バンドル
+│   │           └── assets/               # ハッシュ付きビルド済み JS / CSS バンドル
 │   │
-│   └── test/kotlin/com/example/mailapp/  # 単体テスト・結合テスト群
+│   └── test/kotlin/com/example/mailapp/  # 単体テスト・結合テスト群（50スイート / 288テスト）
 │       ├── MailApplicationTests.kt       # アプリケーション起動テスト
+│       ├── OpenApiSpecGenerationTest.kt  # OpenAPI 3.1 スキーマ生成・検証テスト
 │       ├── actuator/
 │       │   └── ActuatorHealthTest.kt     # /actuator/health エンドポイント死活監視テスト
 │       ├── client/
 │       │   └── MailClientTest.kt         # MailClient 実装・モデル・例外ラップ検証テスト
 │       ├── config/
 │       │   ├── ImapPropertiesBindingTest.kt # ImapProperties バインド検証テスト
-│       │   ├── SessionSwitchingTest.kt   # セッションストア切り替え (none / redis) 検証テスト
-│       │   └── WebConfigCorsTest.kt      # CORS 許可オリジン・メソッド・ヘッダー検証テスト
+│       │   ├── SecurityConfigTest.kt     # Spring Security Deny-by-Default / ヘッダー / CORS 検証テスト
+│       │   └── SessionSwitchingTest.kt   # セッションストア切り替え (none / redis) 検証テスト
 │       ├── controller/
-│       │   ├── MailControllerTest.kt     # REST API コントローラーテスト
-│       │   ├── MailSendControllerTest.kt # メール送信・下書き保存コントローラーテスト
-│       │   └── SortRuleControllerTest.kt # 振り分けルール管理・XML入出力コントローラーテスト
+│       │   ├── AuthControllerTest.kt / FolderControllerTest.kt / MailMessageControllerTest.kt
+│       │   ├── DomainInfoControllerTest.kt / DebugControllerTest.kt / AiAnalysisControllerTest.kt
+│       │   ├── MailSendControllerTest.kt / SortRuleControllerTest.kt / LoginHistoryControllerTest.kt
+│       │   └── OAuthControllerTest.kt    # 各機能別 REST API コントローラーテスト
 │       ├── dto/
 │       │   └── CacheDtoSerializationTest.kt # DTO の JSON シリアライズ/デシリアライズ検証テスト
 │       ├── security/
 │       │   ├── LoginRateLimiterTest.kt   # ログイン試行制限テスト
-│       │   ├── SecurityFiltersTest.kt    # セキュリティヘッダー/Origin検証フィルターテスト
+│       │   ├── SecurityFiltersTest.kt    # Origin 検証・キャッシュ制御テスト
 │       │   └── SessionPasswordCryptoTest.kt # セッションパスワード暗号化テスト
-│       └── service/
-│           ├── AttachmentDetectionTest.kt   # 添付ファイル判定テスト
-│           ├── DomainAuthServiceTest.kt     # SPF/DKIM/DMARC/BIMI 解析テスト
-│           ├── EnhancedDecodeTest.kt        # 特殊文字デコードテスト
-│           ├── FolderOrderTest.kt           # フォルダー順序ソートテスト
-│           ├── FolderSpecialUseRoleTest.kt  # RFC 6154 SPECIAL-USE 属性優先 FolderRole 判定テスト
-│           ├── HtmlSanitizerServiceTest.kt  # HTML サニタイズ・XSS 対策テスト
-│           ├── ImapConnectionFactoryTest.kt # IMAP 接続ファクトリーテスト
-│           ├── ImapConnectionLimiterTest.kt # IMAP 同時接続制限テスト
-│           ├── ImapMessageParserTest.kt     # MIME パーサー（Fromフォールバック・DSNバウンス等）テスト
-│           ├── RdapServiceTest.kt           # RDAP/WHOIS ドメイン登録日照会テスト
-│           ├── ReceivedDateParsingTest.kt   # 受信日時パーステスト
-│           ├── SanitizedMailDebugPrintStreamTest.kt # ログマスキングテスト
-│           ├── SmtpMailServiceTest.kt       # SMTPS メール送信・下書き保存サービステスト
-│           ├── SortIndexCacheTest.kt        # ソートインデックスキャッシュ (Redis/インメモリ) 単体テスト
-│           ├── SortRuleServiceAndXmlTest.kt # 振り分けルール照合・保存検証・XML入出力テスト
-│           └── cache/
-│               ├── CacheSwitchingTest.kt    # cache.type 切り替え (in-memory / redis) テスト
-│               ├── HeaderCacheServiceTest.kt # インメモリヘッダーキャッシュテスト
-│               ├── InMemoryDomainInfoCacheServiceTest.kt # インメモリドメインキャッシュテスト
-│               ├── RedisHeaderCacheServiceTest.kt # Redis版ヘッダーキャッシュ単体テスト
-│               └── RedisDomainInfoCacheServiceTest.kt # Redis版ドメインキャッシュ単体テスト
+│       └── service/                      # IMAP/SMTP/MIME/認証/AI/キャッシュ/OAuth サービステスト群
 │
 │
-└── frontend/                             # フロントエンド（Next.js 14 / TypeScript）
-    ├── package.json                      # npm 依存ライブラリ定義
+└── frontend/                             # フロントエンド（Vite 8 + React 18 + TypeScript + TanStack Query）
+    ├── package.json                      # npm 依存ライブラリ・スクリプト定義（dev/build/lint/typecheck/test/test:e2e/generate:api）
     ├── tsconfig.json                     # TypeScript 設定ファイル
-    ├── next.config.mjs                   # 静的エクスポート設定 (output: 'export')
+    ├── vite.config.ts                    # Vite MPA ビルド & Vitest 設定（outDir: ../src/main/resources/static）
+    ├── eslint.config.mjs                 # ESLint 10 Flat Config
+    ├── playwright.config.ts              # Playwright E2E スモークテスト設定
+    ├── openapi.json                      # gradle generateOpenApiSpec で自動生成された OpenAPI 3.1 スキーマ
+    ├── index.html / mobile/index.html    # PC版・スマホ版 MPA HTML エントリ（FOUC防止テーマスクリプト含む）
+    ├── e2e/
+    │   └── smoke.spec.ts                 # Playwright E2E スモークテスト（PC/スマホ初期画面・401 Deny-by-Default）
     └── src/
+        ├── api/                          # OpenAPI 型定義・通信クライアント・TanStack Query キャッシュ層
+        │   ├── schema.d.ts               # openapi-typescript 自動生成型（単一情報源）
+        │   ├── client.ts                 # openapi-fetch クライアント（api / sessionApi / authFetch / ApiError / unwrap）
+        │   ├── mailService.ts            # authApi / batchApi / folderApi / aiApi / 送信・振り分けルール API
+        │   ├── queries.ts                # queryKeys と TanStack Query queryOptions 一元定義
+        │   ├── queryClient.ts            # 共通 QueryClient とアカウント切替時キャッシュ破棄 (clearAccountQueries)
+        │   └── detailCache.ts            # メール詳細 0ms プリレンダリング用 Query キャッシュ操作ヘルパー
+        ├── entries/                      # Vite MPA React マウントエントリ（QueryClientProvider ラップ）
+        │   ├── main.tsx                  # PC版エントリ
+        │   └── mobile.tsx                # スマホ版エントリ
+        ├── pages/                        # ページコンテナ
+        │   ├── MailApp.tsx               # PC版 メールビューア（3モード切替・リサイザー・キーボード操作）
+        │   └── MobileMailApp.tsx         # スマホ専用 メールビューア（1画面階層遷移・スワイプ・プルダウン更新）
         ├── types/
-        │   └── mail.ts                   # バックエンド DTO と同期した共通型定義・共通ヘルパー関数
+        │   └── mail.ts                   # OpenAPI 生成型のエイリアス定義・UI 向け共通ヘルパー関数
         ├── utils/
         │   ├── composeHelpers.ts         # 返信/転送/下書き編集用データ生成・メールアドレス検証・ファイルサイズ計算
         │   ├── domainUtils.ts            # ドメイン(eTLD+1)・Punycode 関連ユーティリティ (mail.ts から再エクスポート)
         │   ├── mailFormatters.ts         # 日付・送信者・フォルダー・認証表示・EMLダウンロード整形ヘルパー
         │   ├── folderCountHelpers.ts     # フォルダー件数・未読数の楽観的更新ヘルパー
-        │   ├── mailApi.ts                # 認証ヘッダー付与 fetch・SSE ストリームパーサー・送信/下書き/COPYUID API
+        │   ├── mailStream.ts             # /api/messages/stream の URL 構築と SSE ストリームパーサー
+        │   ├── newMailNotice.ts          # \Recent 件数からの新着メール通知判定ヘルパー
         │   ├── mailPrint.ts              # メール詳細の印刷用タブ生成ユーティリティ
         │   ├── networkActivity.ts        # 全API通信を自動追跡しステータスバーへ表示する共通fetchラッパー・フック
         │   ├── sortRuleHelpers.ts        # 振り分けルールの正規化・検証・フォルダー解決ヘルパー
         │   └── textLinks.tsx             # プレーンテキスト内 URL の自動リンク化・確認モーダル連携
-        ├── hooks/                        # カスタムフック群
-        │   ├── useAiMailAnalysis.ts      # AIメール分析（Gemini/Vertex AI）状態・実行管理フック
+        ├── hooks/                        # カスタムフック群（TanStack Query 連携）
+        │   ├── useMailAppController.ts   # PC/スマホ共通の画面コントローラー（表示設定・ビューア・作成・モーダル状態）
+        │   ├── useMailViewer.ts          # 各機能フックを統合するオーケストレーターフック
+        │   ├── useViewerNavigation.ts    # フォルダー遷移・popstate・document.title・スクロール復元・更新管理フック
+        │   ├── useFolderState.ts         # TanStack Query キャッシュ上のフォルダー状態フック
+        │   ├── useToast.ts               # トースト通知・確認モーダル状態フック
+        │   ├── useAiMailAnalysis.ts      # AIメール分析（useMutation / fetchQuery）状態・実行管理フック
         │   ├── useAppearance.ts          # テーマ（ライト/ダーク）＆文字サイズ＆レイアウト設定フック
-        │   ├── useAuthAccounts.ts        # 認証状態・OIDC/IMAPログイン＆マルチアカウント管理フック
+        │   ├── useAuthAccounts.ts        # 認証状態・OIDC/IMAPログイン＆マルチアカウント管理フック（authApi 利用）
         │   ├── useBatchPipeline.ts       # 二層チャンク一括処理＆シームレス進捗モーダル制御フック
         │   ├── useComposeController.ts   # メール作成・返信・転送・下書き編集モーダル状態管理フック
-        │   ├── useDomainInfo.ts          # 送信元ドメイン登録情報（RDAP/WHOIS）非同期取得＆キャッシュフック
+        │   ├── useDomainInfo.ts          # 送信元ドメイン登録情報（RDAP/WHOIS）TanStack Query キャッシュフック
         │   ├── useFolderBulkActions.ts   # フォルダー全件振り分け・フォルダーを空にする操作フック
         │   ├── useMailBatchActions.ts    # 一括削除・移動・振り分け＆単発アクション連携フック
-        │   ├── useMailDetail.ts          # メール詳細取得・LRUキャッシュ・0msプリレンダリング管理フック
+        │   ├── useMailDetail.ts          # メール詳細取得・TanStack Query キャッシュ・0msプリレンダリング管理フック
         │   ├── useMailFlagAndSeenActions.ts # スター・既読/未読の単発/一括更新フック
         │   ├── useMailIframe.ts          # HTMLメール iframe オートスケール・慣性スクロール転送＆リンク捕捉フック
-        │   ├── useMailListStream.ts      # メール一覧SSEストリーミング取得・ページング・Prefetch管理フック
+        │   ├── useMailListStream.ts      # メール一覧SSEストリーミング取得・TanStack Query 同期・Prefetch管理フック
         │   ├── useMailSearch.ts          # メール検索条件・期間移動・ソート順管理フック
         │   ├── useMailSelection.ts       # チェックボックス選択・範囲選択・キーボード上下移動・右クリックメニューフック
-        │   ├── useMailViewer.ts          # 各機能フックを統合するオーケストレーターフック（フォルダー・共通UIフィードバック・画面遷移）
         │   ├── useMenuDismiss.ts         # メニュー・ドロップダウン共通の閉じ処理（外側クリック・Escape・スクロール/リサイズ）
         │   ├── useMobileSwipeAndPull.ts  # スマホ版スワイプ操作・プルダウン更新フック
-        │   ├── useNewMailPolling.ts      # 新着メール定期ポーリング・フォルダーCRUD・EMLアップロードフック
+        │   ├── useNewMailPolling.ts      # 新着メール定期ポーリング・クォータ・フォルダーCRUD・EMLアップロードフック
         │   ├── useOptimisticMailList.ts  # 楽観的メール削除・プリフェッチ補充・低バッファ再読込フック
         │   ├── usePaneResizer.ts         # 3ペイン／分割ペインのリサイズ操作フック
         │   ├── useSingleActionQueue.ts   # 単一メール削除・移動のデバウンスキュー管理フック
         │   ├── useSortRuleDrag.ts        # 振り分けルール一覧のドラッグ並び替え・自動スクロールフック
         │   └── useSortRuleTest.ts        # 振り分けテスト・差出人候補チャンク走査フック
         ├── styles/                       # 機能別分割 CSS モジュール（globals.css から @import）
+        │   ├── globals.css               # スタイルモジュール読込（@import）
         │   ├── themes.css                # CSS変数定義（ライト3色 / ダークテーマ・認証カラー等）
         │   ├── mail-list.css             # ツールバー・メール一覧・アイコン・DMARC危険度背景
         │   ├── mail-detail.css           # 詳細ヘッダー・認証詳細・全ヘッダー表示・本文エリア
@@ -241,53 +266,14 @@ mail-viewer/
         │   └── compose.css               # メール作成ウィンドウ・チップ入力・添付一覧
         ├── components/                   # PC版・スマホ版 共通 UI コンポーネント（役割別サブディレクトリ）
         │   ├── auth/
-        │   │   └── LoginScreen.tsx       # PC版・スマホ版共通ログイン画面コンポーネント
-        │   ├── common/                   # 汎用 UI・アイコン・基本パーツ
-        │   │   ├── AvatarCheckbox.tsx    # 【4. メール一覧】アイコン＆チェックボックス一体型バッジ
-        │   │   ├── FolderIcon.tsx        # 【1/2. ツールバー】線画フォルダーアイコン（受信箱/送信済み/下書き等）
-        │   │   ├── MailIcons.tsx         # 【共通アクションアイコン】ごみ箱・既読・未読・移動・振り分け・送信・添付等 SVG アイコン群
-        │   │   ├── MenuItem.tsx          # メニュー・ドロップダウン用の共通アイテムボタン
-        │   │   ├── Modal.tsx             # 共通モーダルベース（表示ガード・Escapeキー・ARIA属性・閉じるボタン）
-        │   │   ├── StarIcon.tsx          # 【4. メール一覧 / 6. 詳細ヘッダー】SVGフラグアイコン（FlagIcon, StarIcon互換）
-        │   │   └── Toast.tsx             # 単一操作完了時の自動消去トースト通知
-        │   ├── mail/                     # メール検索・一覧・詳細表示コンポーネント
-        │   │   ├── AttachmentList.tsx    # メール詳細の添付ファイル一覧・ダウンロードリンク（PC/スマホ共通）
-        │   │   ├── BottomPaginationBar.tsx # 【5. 下部ページバー】前後ページ移動＆ページ直接選択
-        │   │   ├── DetailActionBar.tsx   # 【6. 詳細ヘッダー】統一アクションバー＆3点メニュー（振り分け・移動・削除・フラグON/OFF・返信・転送・下書き編集・表示形式・EML保存・印刷）
-        │   │   ├── DetailRecipientsBox.tsx # 【6. 詳細ヘッダー】宛先・返信先・Cc・Bcc・日時・表示切替行（PC/スマホ共通）
-        │   │   ├── DomainAuthSection.tsx # 【6. 詳細ヘッダー】送信ドメイン認証バッジ＆作成日インライン表示
-        │   │   ├── MailBodyArea.tsx      # 【7. 本文エリア】sandboxed iframe ＆ テキストメール描画
-        │   │   ├── RawHeadersSection.tsx # 【6. 詳細ヘッダー】HTML/テキスト形式切替・認証詳細＆全ヘッダー表示
-        │   │   └── SearchPanel.tsx       # 【3. 検索パネル】検索フォーム・期間/対象選択・検索中バナー
-        │   ├── menu/                     # メニュー・ドロップダウンコンポーネント
-        │   │   ├── AccountMenuSection.tsx # アカウントメニュー内マルチサーバー・アカウント切替/追加/削除
-        │   │   ├── ActionMenu.tsx        # 【4. メール一覧】右クリックコンテキストメニュー（既読/未読・振り分け・移動・削除）
-        │   │   ├── FolderActionMenu.tsx  # 【1/2. ツールバー】フォルダー操作メニュー（新規作成・名前変更・削除・EML取込・全件操作）
-        │   │   ├── HamburgerMenu.tsx     # PC版・スマホ版共通アカウントメニュー
-        │   │   └── MoveFolderDropdown.tsx # インクリメンタル検索対応フォルダー移動ドロップダウン
-        │   └── modals/                   # モーダルダイアログ群
-        │       ├── AboutModal.tsx        # デバッグ・実行設定・環境変数一覧（「IMAPメールについて」）モーダル
-        │       ├── AddAccountModal.tsx   # サーバー選択＆アカウント追加モーダルダイアログ
-        │       ├── BatchOperationModal.tsx # 【移動・振り分け・削除・全件操作共通】確認・進捗・結果シームレス統合モーダル
-        │       ├── ComposeModal.tsx      # メール作成・返信・転送・下書き編集モーダル（チップ入力・添付対応）
-        │       ├── ConfirmModal.tsx      # 汎用確認モーダル
-        │       ├── FolderInputModal.tsx  # フォルダー作成・名前変更用入力モーダル
-        │       ├── LinkConfirmModal.tsx  # 外部リンク安全確認モーダルダイアログ（DMARC警告・RDAP照会）
-        │       ├── LoginHistoryModal.tsx # アカウント別ログイン履歴表示モーダル
-        │       ├── MailViewerModals.tsx  # PC版・スマホ版共通のモーダル・トースト群コンテナ
-        │       ├── MoveFolderModal.tsx   # メール移動先フォルダー選択モーダル
-        │       ├── NetworkLogModal.tsx   # 通信ログ（API呼び出し履歴・sessionStorage最大100件）表示モーダル
-        │       ├── NewMailNoticeModal.tsx # 新着メール検知時の中央通知モーダル
-        │       ├── SortRuleCandidatesTab.tsx # 振り分け設定モーダル内の未一致差出人候補タブ
-        │       ├── SortRuleEditorModal.tsx # 振り分けルール追加・編集サブモーダル
-        │       ├── SortRuleListTab.tsx   # 振り分けルール一覧タブ・一致サンプル展開・ドラッグオーバーレイ
-        │       ├── SortRuleModal.tsx     # 振り分けルール設定・テスト・差出人候補・XML入出力モーダル
-        │       └── SortRuleToolbar.tsx   # 振り分け設定モーダル上部ツールバー・テスト結果バー・XMLメニュー
-        └── app/                          # App Router ルーティング定義
-            ├── layout.tsx                # ルート HTML レイアウト
-            ├── globals.css               # スタイルモジュール読込（@import）
-            ├── page.tsx                  # PC版 メールビューア（3モード切替レイアウト）
-            └── mobile/page.tsx           # スマホ専用 メールビューア（1画面階層遷移・プルダウンリフレッシュ）
+        │   │   ├── LoginScreen.tsx       # PC版・スマホ版共通ログイン画面コンポーネント
+        │   │   └── MailAuthGate.tsx      # 認証確認ローディング・ログイン画面・認証済み本体の切替ゲート
+        │   ├── common/                   # 汎用 UI・アイコン・基本パーツ（AvatarCheckbox, FolderIcon, MailIcons, MenuItem, Modal, StarIcon, Toast）
+        │   ├── mail/                     # メール検索・一覧・詳細表示コンポーネント（MailDetailView, MailViewerOverlays, AttachmentList, DetailActionBar, MailBodyArea, SearchPanel 等）
+        │   ├── menu/                     # メニュー・ドロップダウンコンポーネント（AccountMenuSection, ActionMenu, FolderActionMenu, HamburgerMenu, MoveFolderDropdown）
+        │   └── modals/                   # モーダルダイアログ群（AboutModal, AddAccountModal, AiAnalysisModal, BatchOperationModal, ComposeModal, ConfirmModal, FolderInputModal, LinkConfirmModal, LoginHistoryModal, MailViewerModals, MoveFolderModal, NetworkLogModal, NewMailNoticeModal, SortRuleModal 等）
+        └── test/
+            └── setup.ts                  # Vitest + Testing Library セットアップ
 ```
 
 ---
@@ -299,28 +285,25 @@ mail-viewer/
 * **コードとの完全同期**: Git リポジトリ内に同居させることで、実装変更時に設計書も同時にバージョン管理されます。
 
 ### 2. `src/main/kotlin/`（バックエンド層）
-* **プロトコル非依存クライアント抽象層（DIP: 依存性逆転の原則）**:
-  * メール操作インターフェース: [`MailClient`](../src/main/kotlin/com/example/mailapp/client/MailClient.kt)
-  * フォルダーモデルインターフェース: [`MailFolder`](../src/main/kotlin/com/example/mailapp/client/MailFolder.kt)
-  * 独自ドメイン例外: [`MailClientException`](../src/main/kotlin/com/example/mailapp/client/MailClientException.kt) / [`MailAuthenticationException`](../src/main/kotlin/com/example/mailapp/client/MailAuthenticationException.kt)
-  * `MailController` は具象クラス（`ImapMailService`）や `jakarta.mail.*` 型に直接依存せず、`MailClient` インターフェースのみとやり取りします。これにより将来的な Gmail API や Microsoft Graph API 等への拡張、およびモックを用いたテストが容易になっています。
+* **機能別コントローラー分割と細粒度 `MailClient`（DIP / ISP）**:
+  * エンドポイントを関心事別のコントローラー（[`AuthController`](../src/main/kotlin/com/example/mailapp/controller/AuthController.kt), [`FolderController`](../src/main/kotlin/com/example/mailapp/controller/FolderController.kt), [`MailMessageController`](../src/main/kotlin/com/example/mailapp/controller/MailMessageController.kt), [`DomainInfoController`](../src/main/kotlin/com/example/mailapp/controller/DomainInfoController.kt), [`DebugController`](../src/main/kotlin/com/example/mailapp/controller/DebugController.kt) 等）へ分割。
+  * メール操作も [`MailConnectionClient`](../src/main/kotlin/com/example/mailapp/client/MailConnectionClient.kt) / [`MailFolderClient`](../src/main/kotlin/com/example/mailapp/client/MailFolderClient.kt) / [`MailMessageQueryClient`](../src/main/kotlin/com/example/mailapp/client/MailMessageQueryClient.kt) / [`MailMessageDetailClient`](../src/main/kotlin/com/example/mailapp/client/MailMessageDetailClient.kt) / [`MailMessageCommandClient`](../src/main/kotlin/com/example/mailapp/client/MailMessageCommandClient.kt) に分離し、コントローラーは必要なインターフェースのみに依存します。
+* **Spring Security による一元防御**:
+  * [`SecurityConfig`](../src/main/kotlin/com/example/mailapp/config/SecurityConfig.kt) の `SecurityFilterChain` で Deny-by-Default 認可・セキュリティヘッダー・CORS・Origin 検証を統合管理し、認証済みアカウントは `@CurrentMailAccount` 引数リゾルバーで注入します。
 * **Service 層の単一責任原則**:
   * メール通信・UID制御: [`ImapMailService`](../src/main/kotlin/com/example/mailapp/service/ImapMailService.kt)（`MailClient` の IMAP 実装）
   * セキュリティ解析: [`DomainAuthService`](../src/main/kotlin/com/example/mailapp/service/DomainAuthService.kt)
   * HTMLサニタイズ: [`HtmlSanitizerService`](../src/main/kotlin/com/example/mailapp/service/HtmlSanitizerService.kt)
   * ドメイン登録情報照会: [`RdapService`](../src/main/kotlin/com/example/mailapp/service/RdapService.kt)
-  それぞれが疎結合に設計されており、単体テストや機能拡張が容易です。
-* **Kotlin Data Class の徹底活用**:
-  * DTO クラス群に `data class` を採用。不変性（Immutability）と Null 安全性を担保し、意図しないデータの書き換えを防止しています。
-  * [`FolderDto`](../src/main/kotlin/com/example/mailapp/dto/FolderDto.kt) は `MailFolder` を実装し、RFC 6154 SPECIAL-USE 属性優先の [`FolderRole`](../src/main/kotlin/com/example/mailapp/dto/FolderRole.kt) を保持します。
+* **Kotlin Data Class と OpenAPI 3.1**:
+  * DTO クラス群に `data class` を採用して不変性と Null 安全性を担保し、`springdoc-openapi` から [`frontend/openapi.json`](../frontend/openapi.json) を自動生成します。
 
 ### 3. `src/main/resources/static/`（静的配信層）
-* フロントエンド（Next.js）を静的エクスポートした成果物が格納されます。
+* フロントエンド（Vite MPA）をビルドした静的成果物（`index.html`, `mobile/index.html`, `assets/*`）が格納されます。
 * Spring Boot 内蔵の組み込み Tomcat がこのディレクトリを自動配信するため、**Node.js サーバーを別途運用することなく、単一の Spring Boot プロセスで Web アプリケーション全体が完結**します。
 
 ### 4. `frontend/`（フロントエンドソース層）
-* **ビューの物理分離**:
-  * PC 版（[`frontend/src/app/page.tsx`](../frontend/src/app/page.tsx)）とスマホ版（[`frontend/src/app/mobile/page.tsx`](../frontend/src/app/mobile/page.tsx)）を別ルートの独立したコンポーネントとして分離。
-  * 画面構造や操作感が異なる 2 つの UI が干渉しない安全な構造にしています。
-* **共通型定義**:
-  * [`frontend/src/types/mail.ts`](../frontend/src/types/mail.ts) で API の送受信型を一元管理し、PC 版とスマホ版で共通の型安全性を確保しています。
+* **OpenAPI 型生成と TanStack Query によるサーバー状態管理**:
+  * [`frontend/src/api/schema.d.ts`](../frontend/src/api/schema.d.ts) を単一情報源とし、[`client.ts`](../frontend/src/api/client.ts)（`openapi-fetch`）・[`mailService.ts`](../frontend/src/api/mailService.ts)・[`queries.ts`](../frontend/src/api/queries.ts) で型安全な通信とキャッシュ管理を実現しています。
+* **ビューの物理分離と共通コントローラー**:
+  * PC 版（[`frontend/src/pages/MailApp.tsx`](../frontend/src/pages/MailApp.tsx)）とスマホ版（[`frontend/src/pages/MobileMailApp.tsx`](../frontend/src/pages/MobileMailApp.tsx)）を独立した MPA エントリとして分離しつつ、[`useMailAppController.ts`](../frontend/src/hooks/useMailAppController.ts)・[`MailAuthGate.tsx`](../frontend/src/components/auth/MailAuthGate.tsx)・[`MailDetailView.tsx`](../frontend/src/components/mail/MailDetailView.tsx)・[`MailViewerOverlays.tsx`](../frontend/src/components/mail/MailViewerOverlays.tsx) で共通ロジックと描画を共有しています。

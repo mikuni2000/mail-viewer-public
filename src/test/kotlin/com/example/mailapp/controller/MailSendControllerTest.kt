@@ -4,6 +4,10 @@ import com.example.mailapp.client.MailAuthenticationException
 import com.example.mailapp.dto.DraftSaveResultDto
 import com.example.mailapp.dto.SendMailRequest
 import com.example.mailapp.dto.SendMailResultDto
+import com.example.mailapp.config.SecurityConfig
+import com.example.mailapp.config.WebConfig
+import com.example.mailapp.security.CurrentMailAccountArgumentResolver
+import com.example.mailapp.security.SessionAccountResolver
 import com.example.mailapp.service.SmtpMailService
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -11,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.mock.web.MockMultipartFile
@@ -23,6 +28,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.nio.charset.StandardCharsets
 
 @WebMvcTest(MailSendController::class)
+@Import(SecurityConfig::class, WebConfig::class, SessionAccountResolver::class, CurrentMailAccountArgumentResolver::class)
 internal class MailSendControllerTest {
 
     @Autowired
@@ -36,7 +42,7 @@ internal class MailSendControllerTest {
     @BeforeEach
     fun setUp() {
         loggedInSession = MockHttpSession()
-        loggedInSession.setAttribute(MailController.SESSION_USER, "testuser@example.com")
+        loggedInSession.setAttribute(SessionAccountResolver.SESSION_USER, "testuser@example.com")
         loggedInSession.setAttribute("AUTH_PASS", "testpass123")
     }
 

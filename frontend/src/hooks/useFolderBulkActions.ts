@@ -1,20 +1,16 @@
-'use client';
-
 import React from 'react';
 import {
-  DispatchResult,
   FolderInfo,
-  FolderUidsResponse,
   formatFolderDisplayName,
   isSentOrDraftsFolder,
   isTrashFolder,
 } from '../types/mail';
+import { batchApi, fetchFolderUids } from '../api/mailService';
 import { useBatchPipeline } from './useBatchPipeline';
 
 type BatchPipelineReturn = ReturnType<typeof useBatchPipeline>;
 
 export interface UseFolderBulkActionsOptions {
-  authFetch: (input: RequestInfo | URL, init?: RequestInit, label?: string) => Promise<Response>;
   showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   folders: FolderInfo[];
   currentFolder: string;
@@ -32,7 +28,6 @@ export interface UseFolderBulkActionsOptions {
 }
 
 export function useFolderBulkActions({
-  authFetch,
   showToast,
   folders,
   currentFolder,
@@ -44,10 +39,7 @@ export function useFolderBulkActions({
 }: UseFolderBulkActionsOptions) {
   async function fetchAllFolderUids(folder: string): Promise<number[] | null> {
     try {
-      const res = await authFetch(`/api/messages/uids?folder=${encodeURIComponent(folder)}`);
-      if (!res.ok) throw new Error('UID一覧の取得に失敗しました');
-      const data: FolderUidsResponse = await res.json();
-      const allUids = data.uids || [];
+      const allUids = await fetchFolderUids(folder);
       if (allUids.length === 0) {
         setBatchModalConfig(null);
         showToast('フォルダー内に対象メールがありません', 'info');
@@ -101,17 +93,12 @@ export function useFolderBulkActions({
           processChunk: async (chunk) => {
             return await trackMovePromise(
               (async () => {
-                const res = await authFetch('/api/messages/batch-dispatch', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ folder, uids: chunk }),
-                });
-                if (res.ok) {
-                  const data: DispatchResult = await res.json();
+                const { data, response } = await batchApi.dispatch(folder, chunk);
+                if (response.ok && data) {
                   return {
                     movedCount: data.movedCount,
                     skippedCount: data.skippedCount,
-                    destinations: data.destinations,
+                    destinations: data.destinations ?? undefined,
                   };
                 }
                 return {
@@ -166,14 +153,10 @@ export function useFolderBulkActions({
             callbacksRef.current.loadEmails(folder, 1);
           },
           processChunk: async (chunk) => {
-            const res = await authFetch('/api/messages/batch-delete', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ folder, uids: chunk }),
-            });
+            const { response } = await batchApi.delete(folder, chunk);
             return {
-              movedCount: res.ok ? chunk.length : 0,
-              skippedCount: res.ok ? 0 : chunk.length,
+              movedCount: response.ok ? chunk.length : 0,
+              skippedCount: response.ok ? 0 : chunk.length,
             };
           },
         });

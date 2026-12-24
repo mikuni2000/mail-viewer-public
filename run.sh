@@ -37,7 +37,7 @@ done
 JAR_PATH="build/libs/mail-viewer-0.0.1-SNAPSHOT.jar"
 
 if [[ "$FORCE_BUILD" == "true" || ! -f "$JAR_PATH" ]]; then
-  if [[ "$FORCE_BUILD" == "true" || ! -f "src/main/resources/static/index.html" ]]; then
+  if [[ "$FORCE_BUILD" == "true" || ! -f "src/main/resources/static/index.html" || ! -f "src/main/resources/static/mobile/index.html" ]]; then
     if ! command -v npm >/dev/null 2>&1; then
       NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
       if [[ -s "$NVM_DIR/nvm.sh" ]]; then
@@ -46,6 +46,9 @@ if [[ "$FORCE_BUILD" == "true" || ! -f "$JAR_PATH" ]]; then
         . "$NVM_DIR/nvm.sh"
         set -u
       fi
+    fi
+    if [[ ! -d "frontend/node_modules" ]]; then
+      (cd frontend && npm ci)
     fi
     (cd frontend && npm run build)
   fi

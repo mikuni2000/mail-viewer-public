@@ -1,6 +1,5 @@
-'use client';
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
 import {
   FolderInfo,
@@ -13,11 +12,11 @@ import {
   isTrashFolder,
 } from '../../types/mail';
 import {
-  exportSortRulesXmlApi,
-  fetchSortRulesApi,
-  importSortRulesXmlApi,
-  saveSortRulesApi,
-} from '../../utils/mailApi';
+  exportSortRulesXml,
+  importSortRulesXml,
+  saveSortRules,
+} from '../../api/mailService';
+import { queryKeys, sortRulesQuery } from '../../api/queries';
 import { useSortRuleTest } from '../../hooks/useSortRuleTest';
 import { useSortRuleDrag } from '../../hooks/useSortRuleDrag';
 import { ConfirmModal } from './ConfirmModal';
@@ -34,7 +33,6 @@ import {
 export interface SortRuleModalProps {
   isOpen: boolean;
   folders: FolderInfo[];
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   onClose: () => void;
   onShowToast?: (message: string) => void;
   onSaveAndDispatch?: () => void;
@@ -45,7 +43,6 @@ export interface SortRuleModalProps {
 export function SortRuleModal({
   isOpen,
   folders,
-  authFetch,
   onClose,
   onShowToast,
   onSaveAndDispatch,
@@ -74,12 +71,11 @@ export function SortRuleModal({
       !isSentOrDraftsFolder(currentFolder, currentFolderInfo?.role)
   );
 
+  const queryClient = useQueryClient();
   const [rules, setRules] = useState<SortRule[]>([]);
   const [maxRules, setMaxRules] = useState<number>(50);
   const [loading, setLoading] = useState<boolean>(false);
-  const [saving, setSaving] = useState<boolean>(false);
   const [savingMode, setSavingMode] = useState<'save' | 'dispatch' | null>(null);
-  const [importing, setImporting] = useState<boolean>(false);
   const [exporting, setExporting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [addedCandidateDomains, setAddedCandidateDomains] = useState<Record<string, string>>({});
@@ -95,10 +91,19 @@ export function SortRuleModal({
     initialTargetFolder: string;
   } | null>(null);
 
+  const saveMutation = useMutation({
+    mutationFn: saveSortRules,
+    onSuccess: (res) => {
+      queryClient.setQueryData(queryKeys.sortRules(), res);
+    },
+  });
+  const importMutation = useMutation({ mutationFn: importSortRulesXml });
+  const saving = saveMutation.isPending;
+  const importing = importMutation.isPending;
+
   const testState = useSortRuleTest({
     isOpen,
     folder: currentFolder,
-    authFetch,
   });
 
   const handleReorderRules = useCallback(
@@ -140,7 +145,8 @@ export function SortRuleModal({
     setLoading(true);
     setErrorMsg('');
     setDirty(false);
-    fetchSortRulesApi(authFetch)
+    queryClient
+      .fetchQuery(sortRulesQuery())
       .then((res) => {
         if (cancelled) return;
         const { rules: sanitized, changed } = sanitizeRulesForFolders(
@@ -164,7 +170,7 @@ export function SortRuleModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, authFetch]);
+  }, [isOpen, queryClient]);
 
   const openNewRuleForm = (
     initialValue = '',
@@ -255,11 +261,10 @@ export function SortRuleModal({
   };
 
   const handleSaveAll = async (dispatchAfterSave = false) => {
-    setSaving(true);
     setSavingMode(dispatchAfterSave ? 'dispatch' : 'save');
     setErrorMsg('');
     try {
-      const res = await saveSortRulesApi(authFetch, rules);
+      const res = await saveMutation.mutateAsync(rules);
       setRules(res.rules || []);
       setDirty(false);
       if (dispatchAfterSave) {
@@ -272,7 +277,6 @@ export function SortRuleModal({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '振り分けルールの保存に失敗しました');
     } finally {
-      setSaving(false);
       setSavingMode(null);
     }
   };
@@ -281,10 +285,9 @@ export function SortRuleModal({
     const file = pendingImportFile;
     if (!file) return;
     setPendingImportFile(null);
-    setImporting(true);
     setErrorMsg('');
     try {
-      const res = await importSortRulesXmlApi(authFetch, file);
+      const res = await importMutation.mutateAsync(file);
       const { rules: sanitized } = sanitizeRulesForFolders(
         res.rules,
         availableFoldersRef.current,
@@ -296,8 +299,6 @@ export function SortRuleModal({
       onShowToast?.(`XMLから ${sanitized.length} 件のルールを取り込みました（「保存」で確定）`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'XMLインポートに失敗しました');
-    } finally {
-      setImporting(false);
     }
   };
 
@@ -305,7 +306,7 @@ export function SortRuleModal({
     setExporting(true);
     setErrorMsg('');
     try {
-      const blob = await exportSortRulesXmlApi(authFetch, dirty ? rules : undefined);
+      const blob = await exportSortRulesXml(dirty ? rules : undefined);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useEffect, useState } from 'react';
 import { AccountSession } from '../../types/mail';
 import { FontSize, LayoutMode, ThemeMode } from '../../hooks/useAppearance';

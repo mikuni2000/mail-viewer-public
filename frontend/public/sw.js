@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mail-viewer-shell-v2';
+const CACHE_NAME = 'mail-viewer-shell-v3';
 
 const APP_SHELL_URLS = [
   '/',
@@ -81,8 +81,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Next.js のハッシュ付き静的アセットは Cache-First
-  if (url.pathname.startsWith('/_next/static/')) {
+  // Vite のハッシュ付き静的アセットは Cache-First
+  if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) {

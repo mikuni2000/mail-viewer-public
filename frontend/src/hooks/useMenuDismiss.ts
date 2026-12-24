@@ -1,5 +1,3 @@
-'use client';
-
 import { RefObject, useEffect, useRef } from 'react';
 
 export interface UseMenuDismissOptions {

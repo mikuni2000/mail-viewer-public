@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FolderInfo,
@@ -109,7 +107,7 @@ export function FolderActionMenu({
   const hasCurrentNewMail = newMailFolders.includes(currentFolder);
   const renderFolderIconWithBadge = (
     folderName: string,
-    role: FolderInfo['role'],
+    role: FolderInfo['role'] | undefined,
     showBadge: boolean,
     className?: string
   ) => (

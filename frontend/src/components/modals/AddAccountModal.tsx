@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useEffect, useRef } from 'react';
 import { Modal, ModalCloseButton } from '../common/Modal';
 import { OAuthProviderInfo } from '../../types/mail';

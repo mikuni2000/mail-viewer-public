@@ -9,10 +9,8 @@ import {
   isSentFolder,
 } from '../types/mail';
 import { ComposeInitialData, buildComposeInitialData } from '../utils/composeHelpers';
-import { createAuthFetch } from '../utils/mailApi';
 
 interface UseComposeControllerParams {
-  activeAccountId: string;
   currentUsername: string;
   currentFolder: string;
   currentPage: number;
@@ -22,7 +20,6 @@ interface UseComposeControllerParams {
 }
 
 export function useComposeController({
-  activeAccountId,
   currentUsername,
   currentFolder,
   currentPage,
@@ -32,11 +29,6 @@ export function useComposeController({
 }: UseComposeControllerParams) {
   const [isOpen, setIsOpen] = useState(false);
   const [initialData, setInitialData] = useState<ComposeInitialData | null>(null);
-
-  const authFetch = useMemo(
-    () => createAuthFetch(() => activeAccountId),
-    [activeAccountId]
-  );
 
   const currentFolderRole = useMemo(() => {
     return folders.find((f) => f.fullName === currentFolder)?.role;
@@ -104,7 +96,6 @@ export function useComposeController({
     isComposeOpen: isOpen,
     composeInitialData: initialData,
     isCurrentFolderDraft,
-    composeAuthFetch: authFetch,
     openCompose,
     closeCompose,
     handleMailSent,

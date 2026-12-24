@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect } from 'react';
 import { MailDetail, isBeforeDmarcSupport, isSpamFolder } from '../../types/mail';
 import { renderTextAsHtml } from '../../utils/textLinks';

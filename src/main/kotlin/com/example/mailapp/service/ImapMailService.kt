@@ -2,6 +2,8 @@ package com.example.mailapp.service
 
 import com.example.mailapp.client.MailClient
 import com.example.mailapp.client.MailClientException
+import com.example.mailapp.client.MailCredentials
+import com.example.mailapp.client.MailPageQuery
 import com.example.mailapp.config.AiProperties
 import com.example.mailapp.config.ImapProperties
 import com.example.mailapp.dto.AttachmentData
@@ -35,22 +37,24 @@ import java.time.Duration
 import java.util.Date
 
 /**
- * IMAP サーバー向け {@link MailClient} ファサード。
+ * IMAP サーバー向け [MailClient] ファサード。
  * 接続・フォルダー操作・一覧検索・詳細取得・更新コマンドを各専門サービスへ委譲する。
  */
 @Service
 class ImapMailService @Autowired constructor(
     private val imapProperties: ImapProperties?,
-    private val htmlSanitizerService: HtmlSanitizerService?,
-    private val domainAuthService: DomainAuthService?,
-    private val headerCacheService: HeaderCacheService?,
-    @Value("\${cache.header.ttl:14d}") headerCacheTtl: Duration?,
-    @Value("\${cache.sort.ttl:120s}") sortCacheTtl: Duration?,
-    @Autowired(required = false) sortIndexCacheService: SortIndexCacheService?,
-    @Autowired(required = false) redisTemplate: RedisTemplate<String, Any>?,
-    @Autowired(required = false) objectMapper: ObjectMapper?,
-    @Autowired(required = false) mailSortRuleService: MailSortRuleService?,
-    @Autowired(required = false) folderSupport: ImapFolderSupport?
+    private val htmlSanitizerService: HtmlSanitizerService? = null,
+    private val domainAuthService: DomainAuthService? = null,
+    private val headerCacheService: HeaderCacheService? = null,
+    @Value("\${cache.header.ttl:14d}") headerCacheTtl: Duration? = Duration.ofDays(14),
+    @Value("\${cache.sort.ttl:120s}") sortCacheTtl: Duration? = Duration.ofSeconds(120),
+    @Autowired(required = false) sortIndexCacheService: SortIndexCacheService? = null,
+    @Autowired(required = false) redisTemplate: RedisTemplate<String, Any>? = null,
+    @Autowired(required = false) objectMapper: ObjectMapper? = null,
+    @Autowired(required = false) mailSortRuleService: MailSortRuleService? = null,
+    @Autowired(required = false) folderSupport: ImapFolderSupport? = null,
+    @Autowired(required = false) aiAnalysisCacheService: AiAnalysisCacheService? = null,
+    @Autowired(required = false) aiProperties: AiProperties? = null
 ) : MailClient {
 
     val headerCacheTtl: Duration = headerCacheTtl ?: Duration.ofDays(14)
@@ -78,7 +82,10 @@ class ImapMailService @Autowired constructor(
         this.headerCacheTtl,
         this.mailSortRuleService,
         domainAuthService
-    )
+    ).apply {
+        this.aiAnalysisCacheService = aiAnalysisCacheService
+    }
+
     private val detailService: ImapMessageDetailService = ImapMessageDetailService(
         connections,
         imapProperties,
@@ -87,7 +94,11 @@ class ImapMailService @Autowired constructor(
         headerCacheService,
         this.headerCacheTtl,
         this.folderSupport
-    )
+    ).apply {
+        this.aiAnalysisCacheService = aiAnalysisCacheService
+        this.aiProperties = aiProperties
+    }
+
     private val queryService: ImapMessageQueryService = ImapMessageQueryService(
         connections,
         imapProperties,
@@ -98,7 +109,11 @@ class ImapMailService @Autowired constructor(
         this.sortCacheTtl,
         this.folderSupport,
         mailSortRuleService = this.mailSortRuleService
-    )
+    ).apply {
+        this.aiAnalysisCacheService = aiAnalysisCacheService
+        this.aiProperties = aiProperties
+    }
+
     private val commandService: ImapMessageCommandService = ImapMessageCommandService(
         connections,
         imapProperties,
@@ -108,87 +123,9 @@ class ImapMailService @Autowired constructor(
         this.headerCacheTtl,
         this.mailSortRuleService,
         this.folderSupport
-    )
-
-    @Autowired(required = false)
-    fun setAiAnalysisCacheService(aiAnalysisCacheService: AiAnalysisCacheService?) {
-        folderOperationService.aiAnalysisCacheService = aiAnalysisCacheService
-        commandService.aiAnalysisCacheService = aiAnalysisCacheService
-        queryService.aiAnalysisCacheService = aiAnalysisCacheService
-        detailService.aiAnalysisCacheService = aiAnalysisCacheService
+    ).apply {
+        this.aiAnalysisCacheService = aiAnalysisCacheService
     }
-
-    @Autowired(required = false)
-    fun setAiProperties(aiProperties: AiProperties?) {
-        queryService.aiProperties = aiProperties
-        detailService.aiProperties = aiProperties
-    }
-
-    constructor(
-        imapProperties: ImapProperties?,
-        htmlSanitizerService: HtmlSanitizerService?,
-        domainAuthService: DomainAuthService?,
-        headerCacheService: HeaderCacheService?,
-        headerCacheTtl: Duration?,
-        sortCacheTtl: Duration?,
-        sortIndexCacheService: SortIndexCacheService?,
-        redisTemplate: RedisTemplate<String, Any>?,
-        objectMapper: ObjectMapper?,
-        mailSortRuleService: MailSortRuleService?
-    ) : this(
-        imapProperties, htmlSanitizerService, domainAuthService, headerCacheService, headerCacheTtl,
-        sortCacheTtl, sortIndexCacheService, redisTemplate, objectMapper, mailSortRuleService, null
-    )
-
-    constructor(
-        imapProperties: ImapProperties?,
-        htmlSanitizerService: HtmlSanitizerService?,
-        domainAuthService: DomainAuthService?,
-        headerCacheService: HeaderCacheService?,
-        headerCacheTtl: Duration?,
-        sortCacheTtl: Duration?,
-        redisTemplate: RedisTemplate<String, Any>?,
-        objectMapper: ObjectMapper?,
-        mailSortRuleService: MailSortRuleService?
-    ) : this(
-        imapProperties, htmlSanitizerService, domainAuthService, headerCacheService, headerCacheTtl,
-        sortCacheTtl, null, redisTemplate, objectMapper, mailSortRuleService
-    )
-
-    constructor(
-        imapProperties: ImapProperties?,
-        htmlSanitizerService: HtmlSanitizerService?,
-        domainAuthService: DomainAuthService?,
-        headerCacheService: HeaderCacheService?,
-        headerCacheTtl: Duration?,
-        sortCacheTtl: Duration?,
-        redisTemplate: RedisTemplate<String, Any>?,
-        objectMapper: ObjectMapper?
-    ) : this(
-        imapProperties, htmlSanitizerService, domainAuthService, headerCacheService, headerCacheTtl,
-        sortCacheTtl, null, redisTemplate, objectMapper, null
-    )
-
-    constructor(
-        imapProperties: ImapProperties?,
-        htmlSanitizerService: HtmlSanitizerService?,
-        domainAuthService: DomainAuthService?,
-        headerCacheService: HeaderCacheService?,
-        headerCacheTtl: Duration?
-    ) : this(
-        imapProperties, htmlSanitizerService, domainAuthService, headerCacheService, headerCacheTtl,
-        Duration.ofSeconds(120), null, null, null, null
-    )
-
-    constructor(
-        imapProperties: ImapProperties?,
-        htmlSanitizerService: HtmlSanitizerService?,
-        domainAuthService: DomainAuthService?,
-        headerCacheService: HeaderCacheService?
-    ) : this(
-        imapProperties, htmlSanitizerService, domainAuthService, headerCacheService, Duration.ofDays(14),
-        Duration.ofSeconds(120), null, null, null, null
-    )
 
     class FolderSortCache : Serializable {
         var timestamp: Long = 0
@@ -256,225 +193,209 @@ class ImapMailService @Autowired constructor(
     fun checkBodyStructureForAttachment(bs: BODYSTRUCTURE?): Boolean =
         ImapMessageParser.checkBodyStructureForAttachment(bs)
 
-    // ===== フォルダー・接続・分析・QUOTA 操作（ImapFolderOperationService へ委譲） =====
+    // ===== 接続・フォルダー・分析・QUOTA 操作（ImapFolderOperationService へ委譲） =====
 
     @Throws(MailClientException::class)
-    override fun testConnection(serverId: String?, username: String, password: String): Boolean =
-        folderOperationService.testConnection(serverId, username, password)
+    override fun testConnection(credentials: MailCredentials): Boolean =
+        folderOperationService.testConnection(credentials.serverId, credentials.username, credentials.password)
 
     @Throws(MailClientException::class)
-    override fun fetchFolders(serverId: String?, username: String, password: String): List<FolderDto> =
-        folderOperationService.fetchFolders(serverId, username, password)
+    override fun fetchFolders(credentials: MailCredentials): List<FolderDto> =
+        folderOperationService.fetchFolders(credentials.serverId, credentials.username, credentials.password)
 
     @Throws(MailClientException::class)
-    override fun fetchFolderCounts(serverId: String?, username: String, password: String): List<FolderDto> =
-        folderOperationService.fetchFolderCounts(serverId, username, password)
+    override fun fetchFolderCounts(credentials: MailCredentials): List<FolderDto> =
+        folderOperationService.fetchFolderCounts(credentials.serverId, credentials.username, credentials.password)
 
     @Throws(MailClientException::class)
-    override fun createFolder(serverId: String?, username: String, password: String, folderName: String) =
-        folderOperationService.createFolder(serverId, username, password, folderName)
+    override fun createFolder(credentials: MailCredentials, folderName: String) =
+        folderOperationService.createFolder(credentials.serverId, credentials.username, credentials.password, folderName)
 
     @Throws(MailClientException::class)
-    override fun renameFolder(
-        serverId: String?,
-        username: String,
-        password: String,
-        oldName: String,
-        newName: String
-    ) = folderOperationService.renameFolder(serverId, username, password, oldName, newName)
+    override fun renameFolder(credentials: MailCredentials, oldName: String, newName: String) =
+        folderOperationService.renameFolder(credentials.serverId, credentials.username, credentials.password, oldName, newName)
 
     @Throws(MailClientException::class)
-    override fun deleteFolder(serverId: String?, username: String, password: String, folderName: String) =
-        folderOperationService.deleteFolder(serverId, username, password, folderName)
+    override fun deleteFolder(credentials: MailCredentials, folderName: String) =
+        folderOperationService.deleteFolder(credentials.serverId, credentials.username, credentials.password, folderName)
 
     @Throws(MailClientException::class)
-    override fun fetchFolderUids(
-        serverId: String?,
-        username: String,
-        password: String,
-        folderName: String
-    ): List<Long> = folderOperationService.fetchFolderUids(serverId, username, password, folderName)
+    override fun fetchFolderUids(credentials: MailCredentials, folderName: String): List<Long> =
+        folderOperationService.fetchFolderUids(credentials.serverId, credentials.username, credentials.password, folderName)
 
     @Throws(MailClientException::class)
     override fun testSortRulesChunk(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uids: List<Long>,
         rules: List<SortRuleDto>
     ): SortRuleTestChunkResponse =
-        folderOperationService.testSortRulesChunk(serverId, username, password, folderName, uids, rules)
+        folderOperationService.testSortRulesChunk(
+            credentials.serverId,
+            credentials.username,
+            credentials.password,
+            folderName,
+            uids,
+            rules
+        )
 
     @Throws(MailClientException::class)
-    override fun fetchQuota(serverId: String?, username: String, password: String): QuotaDto =
-        folderOperationService.fetchQuota(serverId, username, password)
+    override fun fetchQuota(credentials: MailCredentials): QuotaDto =
+        folderOperationService.fetchQuota(credentials.serverId, credentials.username, credentials.password)
 
     // ===== メール一覧・検索・ストリーミング取得（ImapMessageQueryService へ委譲） =====
 
     @Throws(MailClientException::class)
     override fun streamMailPage(
-        serverId: String?,
-        username: String,
-        password: String,
-        folderName: String,
-        page: Int,
-        size: Int,
+        credentials: MailCredentials,
+        query: MailPageQuery,
         chunkSize: Int,
-        refresh: Boolean,
-        query: String?,
-        since: String?,
-        target: String?,
-        periodOffset: Int,
-        sort: String?,
-        condition: String?,
-        prefetch: Boolean,
-        cacheOnly: Boolean,
         consumer: MailStreamConsumer
     ) = queryService.streamMailPage(
-        serverId, username, password, folderName, page, size, chunkSize, refresh,
-        query, since, target, periodOffset, sort, condition, prefetch, cacheOnly, consumer
+        credentials.serverId,
+        credentials.username,
+        credentials.password,
+        query.folderName,
+        query.page,
+        query.size,
+        chunkSize,
+        query.refresh,
+        query.query,
+        query.since,
+        query.target,
+        query.periodOffset,
+        query.sort,
+        query.condition,
+        query.prefetch,
+        query.cacheOnly,
+        consumer
     )
 
     @Throws(MailClientException::class)
-    override fun fetchMailPage(
-        serverId: String?,
-        username: String,
-        password: String,
-        folderName: String,
-        page: Int,
-        size: Int,
-        refresh: Boolean,
-        query: String?,
-        since: String?,
-        target: String?,
-        periodOffset: Int,
-        sort: String?,
-        condition: String?,
-        prefetch: Boolean,
-        cacheOnly: Boolean
-    ): MailPageDto = queryService.fetchMailPage(
-        serverId, username, password, folderName, page, size, refresh,
-        query, since, target, periodOffset, sort, condition, prefetch, cacheOnly
-    )
+    override fun fetchMailPage(credentials: MailCredentials, query: MailPageQuery): MailPageDto =
+        queryService.fetchMailPage(
+            credentials.serverId,
+            credentials.username,
+            credentials.password,
+            query.folderName,
+            query.page,
+            query.size,
+            query.refresh,
+            query.query,
+            query.since,
+            query.target,
+            query.periodOffset,
+            query.sort,
+            query.condition,
+            query.prefetch,
+            query.cacheOnly
+        )
 
     // ===== メール詳細・添付・EML 取得（ImapMessageDetailService へ委譲） =====
 
     @Throws(MailClientException::class)
     override fun fetchMailDetailByUid(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uid: Long
-    ): MailDetailDto? = detailService.fetchMailDetailByUid(serverId, username, password, folderName, uid)
+    ): MailDetailDto? =
+        detailService.fetchMailDetailByUid(credentials.serverId, credentials.username, credentials.password, folderName, uid)
 
     @Throws(MailClientException::class)
     override fun fetchAttachment(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uid: Long,
         targetIndex: Int
-    ): AttachmentData? = detailService.fetchAttachment(serverId, username, password, folderName, uid, targetIndex)
+    ): AttachmentData? =
+        detailService.fetchAttachment(credentials.serverId, credentials.username, credentials.password, folderName, uid, targetIndex)
 
     @Throws(MailClientException::class)
     override fun openAttachmentStream(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uid: Long,
         targetIndex: Int
-    ): AttachmentStream? = detailService.openAttachmentStream(serverId, username, password, folderName, uid, targetIndex)
+    ): AttachmentStream? =
+        detailService.openAttachmentStream(credentials.serverId, credentials.username, credentials.password, folderName, uid, targetIndex)
 
     @Throws(MailClientException::class)
     override fun openEmlStream(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uid: Long
-    ): AttachmentStream? = detailService.openEmlStream(serverId, username, password, folderName, uid)
+    ): AttachmentStream? =
+        detailService.openEmlStream(credentials.serverId, credentials.username, credentials.password, folderName, uid)
 
     // ===== 更新系操作（ImapMessageCommandService へ委譲） =====
 
     @Throws(MailClientException::class)
     override fun setMessagesFlagged(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uids: List<Long>,
         flagged: Boolean
-    ): Boolean = commandService.setMessagesFlagged(serverId, username, password, folderName, uids, flagged)
+    ): Boolean =
+        commandService.setMessagesFlagged(credentials.serverId, credentials.username, credentials.password, folderName, uids, flagged)
 
     @Throws(MailClientException::class)
     override fun setMessagesSeen(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uids: List<Long>,
         seen: Boolean
-    ): Boolean = commandService.setMessagesSeen(serverId, username, password, folderName, uids, seen)
+    ): Boolean =
+        commandService.setMessagesSeen(credentials.serverId, credentials.username, credentials.password, folderName, uids, seen)
 
     @Throws(MailClientException::class)
     override fun setFolderMessagesSeen(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         seen: Boolean
-    ): Boolean = commandService.setFolderMessagesSeen(serverId, username, password, folderName, seen)
+    ): Boolean =
+        commandService.setFolderMessagesSeen(credentials.serverId, credentials.username, credentials.password, folderName, seen)
 
     @Throws(MailClientException::class)
     override fun moveMessages(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         sourceFolderName: String,
         targetFolderName: String,
         uids: List<Long>
-    ): Boolean = commandService.moveMessages(serverId, username, password, sourceFolderName, targetFolderName, uids)
+    ): Boolean =
+        commandService.moveMessages(credentials.serverId, credentials.username, credentials.password, sourceFolderName, targetFolderName, uids)
 
     @Throws(MailClientException::class)
     override fun moveMessagesWithResult(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         sourceFolderName: String,
         targetFolderName: String,
-        uids: List<Long>?
-    ): MoveResultDto = commandService.moveMessagesWithResult(serverId, username, password, sourceFolderName, targetFolderName, uids)
+        uids: List<Long>
+    ): MoveResultDto =
+        commandService.moveMessagesWithResult(credentials.serverId, credentials.username, credentials.password, sourceFolderName, targetFolderName, uids)
 
     @Throws(MailClientException::class)
     override fun deleteMessages(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         uids: List<Long>
-    ): Boolean = commandService.deleteMessages(serverId, username, password, folderName, uids)
+    ): Boolean =
+        commandService.deleteMessages(credentials.serverId, credentials.username, credentials.password, folderName, uids)
 
     @Throws(MailClientException::class)
     override fun dispatchMessages(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         sourceFolder: String,
         uids: List<Long>
-    ): DispatchResultDto = commandService.dispatchMessages(serverId, username, password, sourceFolder, uids)
+    ): DispatchResultDto =
+        commandService.dispatchMessages(credentials.serverId, credentials.username, credentials.password, sourceFolder, uids)
 
     @Throws(MailClientException::class)
     override fun appendEml(
-        serverId: String?,
-        username: String,
-        password: String,
+        credentials: MailCredentials,
         folderName: String,
         emlStream: InputStream
-    ): Boolean = commandService.appendEml(serverId, username, password, folderName, emlStream)
+    ): Boolean =
+        commandService.appendEml(credentials.serverId, credentials.username, credentials.password, folderName, emlStream)
 
     companion object {
         fun isSentOrDraftsFolder(folderName: String?): Boolean = false

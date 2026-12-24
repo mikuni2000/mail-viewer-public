@@ -13,11 +13,16 @@ import org.junit.jupiter.api.Test
 class MailClientTest {
 
     @Test
-    @DisplayName("ImapMailService は MailClient インターフェースを実装していること")
+    @DisplayName("ImapMailService は MailClient および責務別の細粒度クライアントインターフェースをすべて実装していること")
     fun testImapMailServiceImplementsMailClient() {
         val props = ImapProperties()
-        val service = ImapMailService(props, null, null, null)
+        val service = ImapMailService(props)
         assertTrue(MailClient::class.java.isInstance(service), "ImapMailService は MailClient の実装である必要があります")
+        assertTrue(MailConnectionClient::class.java.isInstance(service))
+        assertTrue(MailFolderClient::class.java.isInstance(service))
+        assertTrue(MailMessageQueryClient::class.java.isInstance(service))
+        assertTrue(MailMessageDetailClient::class.java.isInstance(service))
+        assertTrue(MailMessageCommandClient::class.java.isInstance(service))
     }
 
     @Test
@@ -41,10 +46,10 @@ class MailClientTest {
             timeout = 1000
         }
 
-        val client: MailClient = ImapMailService(props, null, null, null)
+        val client: MailConnectionClient = ImapMailService(props)
 
         assertThrows(MailClientException::class.java) {
-            client.testConnection("user@example.com", "password")
+            client.testConnection(MailCredentials.defaultServer("user@example.com", "password"))
         }
     }
 
@@ -52,10 +57,10 @@ class MailClientTest {
     @DisplayName("空のユーザー名で接続テストした場合は MailClientException がスローされること")
     fun testBlankUsernameThrowsMailClientException() {
         val props = ImapProperties()
-        val client: MailClient = ImapMailService(props, null, null, null)
+        val client: MailConnectionClient = ImapMailService(props)
 
         assertThrows(MailClientException::class.java) {
-            client.testConnection("", "password")
+            client.testConnection(MailCredentials.defaultServer("", "password"))
         }
     }
 }

@@ -1,47 +1,28 @@
 // IMAP メールビューア共通型定義
+// API の DTO は OpenAPI 生成型 (`src/api/schema.d.ts`) を単一の情報源とし、ここでは別名の定義と UI 向けのヘルパーのみを持つ。
+import type { components } from '../api/schema';
 
-export interface ServerConfig {
-  id: string;
-  host: string;
-  port: number;
-  sslEnable: boolean;
-}
+type Schemas = components['schemas'];
 
-export interface OAuthProviderInfo {
-  id: string;
-  displayName: string;
-  role?: 'MAIL' | 'APP_LOGIN';
-}
+/**
+ * API 仕様上は nullable/optional だが、サーバーが常に値を返す（UI が非 null を前提とする）フィールドを必須化する。
+ * 生成型と UI 向け型の差分をここに集約する。
+ */
+type NonNullFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 
-export interface AppUserInfo {
-  userId: string;
-  providerId: string;
-  displayName: string;
-  email?: string | null;
-}
+export type ServerConfig = NonNullFields<Schemas['ImapServerConfigDto'], 'id' | 'host'>;
 
-export interface AccountSession {
-  id: string;
-  serverId: string;
-  username: string;
-  authType?: 'PASSWORD' | 'OAUTH2';
-  oauthProvider?: string;
-}
+export type OAuthProviderInfo = Schemas['OAuthProviderInfoDto'];
 
-export type FolderRole = 'INBOX' | 'TRASH' | 'SENT' | 'DRAFTS' | 'JUNK' | 'ARCHIVE' | 'OTHER';
+export type AppUserInfo = Schemas['AppUserInfoDto'];
+
+export type AccountSession = Schemas['AccountSessionDto'];
+
+export type FolderRole = Schemas['FolderDto']['role'];
 
 export type SearchCondition = 'all' | 'starred' | 'flagged' | 'unread' | 'read';
 
-export interface FolderInfo {
-  fullName: string;
-  name: string;
-  holdsMessages: boolean;
-  messageCount?: number | null;
-  unreadCount?: number | null;
-  uidNext?: number | null;
-  role?: FolderRole;
-  recentCount?: number | null;
-}
+export type FolderInfo = NonNullFields<Schemas['FolderDto'], 'fullName' | 'name'>;
 
 export interface NewMailNoticeFolder {
   fullName: string;
@@ -60,211 +41,46 @@ export interface NewMailNotice {
   folders?: NewMailNoticeFolder[];
 }
 
-export interface AuthStatus {
-  status: string; // pass, fail, softfail, neutral, none, temperror, permerror
-  domain?: string | null;
-  details?: string | null;
-  ip?: string | null; // 送信元リモートIP (smtp.remote-ip / client-ip)
-}
+export type AuthStatus = Schemas['AuthStatusDto'];
 
-export interface DomainAuth {
-  authenticated: boolean;
-  overallStatus: 'PASS' | 'FAIL' | 'WARNING' | 'NONE';
-  spf?: AuthStatus | null;
-  dkim?: AuthStatus | null;
-  dmarc?: AuthStatus | null;
-  bimi?: AuthStatus | null;
-  authServId?: string | null;
-  rawHeader?: string | null;
-}
+export type DomainAuth = Schemas['DomainAuthDto'];
 
-export interface FromHeader {
-  name: string;      // 表示名（例: "GitHub", "山田 太郎"）
-  address: string;   // メールアドレス（例: "notifications@github.com", "yamada@example.com"）
-  domain: string;    // 送信元ドメイン（例: "github.com", "example.com"）
-  raw: string;       // ヘッダ完全文字列表現（例: "山田 太郎 <yamada@example.com>"）
-}
+export type FromHeader = Schemas['FromHeaderDto'];
 
-export interface FolderUidsResponse {
-  uids: number[];
-  count: number;
-}
+export type FolderUidsResponse = Schemas['FolderUidsResponseDto'];
 
-export interface AiAnalysisSummary {
-  phishingScore: number;
-  phishingRank: '安全' | '要注意' | '危険' | string;
-  qualityScore: number;
-  qualityRank: '優良' | '標準' | '要改善' | string;
-}
+export type AiAnalysisSummary = Schemas['AiAnalysisSummaryDto'];
 
-export interface AiPromptPreview {
-  promptVersion: string;
-  systemPrompt: string;
-  userPrompt: string;
-}
+export type AiPromptPreview = Schemas['AiPromptPreviewDto'];
 
-export interface AiMailAnalysis {
-  phishingScore: number;
-  phishingRank: '安全' | '要注意' | '危険' | string;
-  qualityScore: number;
-  qualityRank: '優良' | '標準' | '要改善' | string;
-  appliedMode: string;
-  advice: string;
-  securityReasons: string[];
-  qualityReasons: string[];
-  provider: string;
-  model: string;
-  cached: boolean;
-  analyzedAt: string;
-  promptVersion?: string | null;
-}
+export type AiMailAnalysis = Schemas['AiMailAnalysisResponse'];
 
-export interface DispatchItemResult {
-  uid: number;
-  targetFolder: string;
-  status: 'MOVED' | 'SKIPPED' | string;
-  destUid?: number | null;
-}
+export type DispatchItemResult = Schemas['DispatchItemResult'];
 
-export interface DispatchResult {
-  success: boolean;
-  totalProcessed: number;
-  movedCount: number;
-  skippedCount: number;
-  destinations: Record<string, number>;
-  results: DispatchItemResult[];
-}
+export type DispatchResult = Schemas['DispatchResultDto'];
 
-export interface MailSummary {
-  uid: number;
-  subject: string;
-  from: string;
-  sentDate: string;
-  internalDate?: string | null;
-  receivedDate?: string | null;
-  seen: boolean;
-  flagged?: boolean;
-  hasAttachment: boolean;
-  bimiLogoUrl?: string | null;
-  authStatus?: string | null;
-  dmarcDomain?: string | null;
-  to?: string | null;
-  cc?: string | null;
-  bcc?: string | null;
-  replyTo?: string | null;
-  fromHeader?: FromHeader | null;
-  authResult?: DomainAuth | null;
-  fromCache?: boolean;
-  aiAnalysisSummary?: AiAnalysisSummary | null;
-  hasOneClickUnsubscribe?: boolean;
-  sortTargetFolder?: string | null;
-  // 一覧軽量化のため rawAllHeaders は除外。生ヘッダー全文は MailDetail から参照
-}
+export type MailSummary = NonNullFields<Schemas['MailSummaryDto'], 'subject' | 'from' | 'sentDate'>;
 
-export interface MailPageResponse {
-  emails: MailSummary[];
-  page: number;
-  size: number;
-  totalMessages: number;
-  totalPages: number;
-  hasPrevious: boolean;
-  hasNext: boolean;
-  folderTotalMessages?: number | null;
-  folderUnreadMessages?: number | null;
-  sortOrder?: string | null;
-  sortSupported?: boolean | null;
-}
+export type MailPageResponse = NonNullFields<Schemas['MailPageDto'], 'emails'>;
 
-export interface MailPageMeta {
-  page: number;
-  size: number;
-  totalMessages: number;
-  totalPages: number;
-  hasPrevious: boolean;
-  hasNext: boolean;
-  folderTotalMessages?: number | null;
-  folderUnreadMessages?: number | null;
-  sortOrder?: string | null;
-  sortSupported?: boolean | null;
-  folderRecentMessages?: number | null;
-}
+export type MailPageMeta = Schemas['MailPageMetaDto'];
 
-export interface AttachmentItem {
-  index: number;
-  fileName: string;
-  size?: number | null;
-  contentType?: string | null;
-}
+export type AttachmentItem = NonNullFields<Schemas['AttachmentDto'], 'fileName'>;
 
-export interface MailDetail {
-  uid: number;
-  folder: string;
-  subject: string;
-  from: string;
-  to: string;
-  cc?: string | null;
-  bcc?: string | null;
-  replyTo?: string | null;
-  sentDate: string;
-  internalDate?: string | null;
-  receivedDate?: string | null;
-  textBody: string;
-  htmlBody: string;
-  attachments: AttachmentItem[];
-  seen: boolean;
-  flagged?: boolean;
-  bimiLogoUrl?: string | null;
-  authResult?: DomainAuth | null;
-  rawAllHeaders?: string | null;
-  fromHeader?: FromHeader | null;
-  isSpam?: boolean;
-  role?: FolderRole;
-  messageId?: string | null;
-  references?: string | null;
-  aiAnalysisSummary?: AiAnalysisSummary | null;
-  hasOneClickUnsubscribe?: boolean;
-}
+export type MailDetail = NonNullFields<
+  Schemas['MailDetailDto'],
+  'folder' | 'subject' | 'from' | 'to' | 'sentDate' | 'textBody' | 'htmlBody' | 'attachments'
+>;
 
 export type ComposeMode = 'new' | 'reply' | 'replyAll' | 'forward' | 'draft';
 
-export interface SendMailRequest {
-  to: string[];
-  cc: string[];
-  bcc: string[];
-  subject: string;
-  textBody?: string | null;
-  htmlBody?: string | null;
-  inReplyTo?: string | null;
-  references?: string | null;
-  fromName?: string | null;
-  draftUid?: number | null;
-  draftFolder?: string | null;
-}
+export type SendMailRequest = Schemas['SendMailRequest'];
 
-export interface SendMailResult {
-  success: boolean;
-  messageId?: string | null;
-  savedToSent: boolean;
-  sentFolder?: string | null;
-  sentUid?: number | null;
-  warning?: string | null;
-}
+export type SendMailResult = Schemas['SendMailResultDto'];
 
-export interface DraftSaveResult {
-  success: boolean;
-  folder: string;
-  uid?: number | null;
-}
+export type DraftSaveResult = Schemas['DraftSaveResultDto'];
 
-export interface DomainInfo {
-  domain: string;
-  registrableDomain?: string | null;
-  registrationDate?: string | null;
-  domainAgeDays?: number | null;
-  isNewlyRegistered?: boolean | null;
-  registrar?: string | null;
-  error?: string | null;
-}
+export type DomainInfo = Schemas['DomainInfoDto'];
 
 /**
  * 受信側メールサーバーが DMARC 検証を開始した境界日付 (デフォルト: 2025/10/01)
@@ -310,16 +126,16 @@ export function matchesFolderPatterns(folderName: string | null | undefined, pat
   return false;
 }
 
-export function isArchiveFolder(folderName?: string | null, role?: FolderRole): boolean {
+export function isArchiveFolder(folderName?: string | null, role?: FolderRole | null): boolean {
   if (role === 'ARCHIVE') return true;
   return matchesFolderPatterns(folderName, ARCHIVE_FOLDER_PATTERNS);
 }
 
-export function isSentFolder(_folderName?: string | null, role?: FolderRole): boolean {
+export function isSentFolder(_folderName?: string | null, role?: FolderRole | null): boolean {
   return role === 'SENT';
 }
 
-export function isDraftFolder(_folderName?: string | null, role?: FolderRole): boolean {
+export function isDraftFolder(_folderName?: string | null, role?: FolderRole | null): boolean {
   return role === 'DRAFTS';
 }
 
@@ -334,7 +150,7 @@ export function isBeforeDmarcSupport(dateStr?: string | null): boolean {
  * 送信済み (Sent) または下書き (Draft) フォルダーかどうかを判定 (一般的なIMAP仕様準拠)
  * 安全のため、フォルダー名による判定を行わず RFC 6154 SPECIAL-USE 属性 (role) のみで判定
  */
-export function isSentOrDraftsFolder(_folderName?: string | null, role?: FolderRole): boolean {
+export function isSentOrDraftsFolder(_folderName?: string | null, role?: FolderRole | null): boolean {
   return role === 'SENT' || role === 'DRAFTS';
 }
 
@@ -342,7 +158,7 @@ export function isSentOrDraftsFolder(_folderName?: string | null, role?: FolderR
  * 迷惑メールフォルダーかどうかを判定 (Junk, Spam等)
  * 安全のため、フォルダー名による判定を行わず RFC 6154 SPECIAL-USE 属性 (role === 'JUNK') のみで判定
  */
-export function isSpamFolder(_folderName?: string | null, role?: FolderRole): boolean {
+export function isSpamFolder(_folderName?: string | null, role?: FolderRole | null): boolean {
   return role === 'JUNK';
 }
 
@@ -351,7 +167,7 @@ export function isSpamFolder(_folderName?: string | null, role?: FolderRole): bo
  * 安全のため（通常フォルダーの誤削除防止）、フォルダー名による判定を行わず
  * RFC 6154 SPECIAL-USE 属性 (role === 'TRASH') のみで厳格に判定
  */
-export function isTrashFolder(_folderName?: string | null, role?: FolderRole): boolean {
+export function isTrashFolder(_folderName?: string | null, role?: FolderRole | null): boolean {
   return role === 'TRASH';
 }
 
@@ -359,7 +175,7 @@ export function isTrashFolder(_folderName?: string | null, role?: FolderRole): b
  * システム予約フォルダー（削除や名前変更が禁止されるフォルダー）かどうかを判定
  * RFC 6154 SPECIAL-USE 属性 (role && role !== 'OTHER') を最優先で判定
  */
-export function isSystemFolder(folderName?: string | null, role?: FolderRole): boolean {
+export function isSystemFolder(folderName?: string | null, role?: FolderRole | null): boolean {
   if (role && role !== 'OTHER') return true;
   if (!folderName || !folderName.trim()) return false;
   const lower = folderName.trim().toLowerCase();
@@ -368,55 +184,21 @@ export function isSystemFolder(folderName?: string | null, role?: FolderRole): b
   return false;
 }
 
-export interface QuotaInfo {
-  supported: boolean;
-  usageKb: number;
-  limitKb: number;
-  usagePercent: number;
-}
+export type QuotaInfo = Schemas['QuotaDto'];
 
-export type SortRuleField = 'FROM_DOMAIN' | 'FROM' | 'TO_OR_CC' | 'SUBJECT';
+export type SortRuleField = Schemas['SortRuleConditionDto']['field'];
 
-export interface SortRuleCondition {
-  field: SortRuleField;
-  value: string;
-  caseSensitive: boolean;
-}
+export type SortRuleCondition = Schemas['SortRuleConditionDto'];
 
-export interface SortRule {
-  id: string;
-  conditions: SortRuleCondition[];
-  targetFolder: string;
-  enabled: boolean;
-}
+export type SortRule = Schemas['SortRuleDto'];
 
-export interface SortRuleListResponse {
-  rules: SortRule[];
-  maxRules: number;
-}
+export type SortRuleListResponse = Schemas['SortRuleListResponse'];
 
-export interface SortRuleTestSample {
-  uid: number;
-  subject: string;
-  from: string;
-}
+export type SortRuleTestSample = Schemas['SortRuleTestSampleDto'];
 
-export interface SortRuleTestChunkResult {
-  processedCount: number;
-  cachedCount: number;
-  fetchedCount: number;
-  ruleHitCounts: Record<string, number>;
-  unmatchedCount: number;
-  ruleSamples: Record<string, SortRuleTestSample[]>;
-  unmatchedSamples: SortRuleTestSample[];
-  unmatchedDomainCounts: Record<string, number>;
-}
+export type SortRuleTestChunkResult = Schemas['SortRuleTestChunkResponse'];
 
-export interface SortRuleImportResponse {
-  rules: SortRule[];
-  importedCount: number;
-  maxRules: number;
-}
+export type SortRuleImportResponse = Schemas['SortRuleImportResponse'];
 
 export interface ListUnsubscribeInfo {
   hasListUnsubscribe: boolean;
@@ -485,29 +267,11 @@ export function parseListUnsubscribeInfo(rawAllHeaders?: string | null): ListUns
   };
 }
 
-export interface LoginHistoryEntry {
-  id: string;
-  timestamp: number;
-  success: boolean;
-  authType: string;
-  provider?: string | null;
-  ipAddress: string;
-  clientInfo: string;
-  reason?: string | null;
-}
+export type LoginHistoryEntry = Schemas['LoginHistoryEntry'];
 
-export interface LoginHistoryGroup {
-  key: string;
-  label: string;
-  entries: LoginHistoryEntry[];
-}
+export type LoginHistoryGroup = Schemas['LoginHistoryGroupDto'];
 
-export interface LoginHistoryResponse {
-  activeAccount?: LoginHistoryGroup | null;
-  appUser?: LoginHistoryGroup | null;
-  ttlDays: number;
-  storageType: string;
-}
+export type LoginHistoryResponse = Schemas['LoginHistoryResponseDto'];
 
 export * from '../utils/domainUtils';
 export * from '../utils/mailFormatters';

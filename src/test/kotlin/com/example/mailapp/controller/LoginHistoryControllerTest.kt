@@ -34,7 +34,9 @@ internal class LoginHistoryControllerTest {
         loginHistoryService = LoginHistoryService(InMemoryLoginHistoryRepository())
         mockMvc = MockMvcBuilders.standaloneSetup(
             LoginHistoryController(resolver, loginHistoryService, null)
-        ).build()
+        )
+            .setControllerAdvice(GlobalExceptionHandler())
+            .build()
     }
 
     @Test

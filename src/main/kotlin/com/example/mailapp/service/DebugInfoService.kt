@@ -31,18 +31,18 @@ class DebugInfoService @Autowired constructor(
     @Autowired(required = false) private val oauthBffService: OAuthBffService? = null
 ) {
 
-    fun buildDebugInfo(request: HttpServletRequest): Map<String, Any> {
-        val sections = mutableListOf<Map<String, Any>>()
+    fun buildDebugInfo(request: HttpServletRequest): com.example.mailapp.dto.DebugInfoResponseDto {
+        val sections = mutableListOf<com.example.mailapp.dto.DebugSectionDto>()
         val jstFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z")
             .withZone(ZoneId.of("Asia/Tokyo"))
         val buildTimeStr = buildProperties?.time?.let { instant ->
             jstFormatter.format(instant)
         } ?: "不明"
         sections.add(
-            mapOf(
-                "id" to "build",
-                "title" to "バックエンド ビルド情報",
-                "entries" to linkedMapOf(
+            com.example.mailapp.dto.DebugSectionDto(
+                id = "build",
+                title = "バックエンド ビルド情報",
+                entries = linkedMapOf(
                     "バージョン" to (buildProperties?.version ?: "不明"),
                     "ビルド日時" to buildTimeStr
                 )
@@ -53,21 +53,21 @@ class DebugInfoService @Autowired constructor(
 
         val envMap = collectEnvDebugMap()
         sections.add(
-            mapOf(
-                "id" to "env",
-                "title" to "環境変数（非機密）",
-                "entries" to envMap
+            com.example.mailapp.dto.DebugSectionDto(
+                id = "env",
+                title = "環境変数（非機密）",
+                entries = envMap
             )
         )
 
-        return mapOf(
-            "sections" to sections,
-            "env" to envMap
+        return com.example.mailapp.dto.DebugInfoResponseDto(
+            sections = sections,
+            env = envMap
         )
     }
 
     private fun appendSessionDebugSection(
-        sections: MutableList<Map<String, Any>>,
+        sections: MutableList<com.example.mailapp.dto.DebugSectionDto>,
         request: HttpServletRequest,
         jstFormatter: DateTimeFormatter
     ) {
@@ -139,10 +139,10 @@ class DebugInfoService @Autowired constructor(
         }
 
         sections.add(
-            mapOf(
-                "id" to "session",
-                "title" to "セッション情報",
-                "entries" to entries
+            com.example.mailapp.dto.DebugSectionDto(
+                id = "session",
+                title = "セッション情報",
+                entries = entries
             )
         )
     }
@@ -228,7 +228,7 @@ class DebugInfoService @Autowired constructor(
         return envMap
     }
 
-    private fun appendRedisDebugSections(sections: MutableList<Map<String, Any>>) {
+    private fun appendRedisDebugSections(sections: MutableList<com.example.mailapp.dto.DebugSectionDto>) {
         val cacheType = environment?.getProperty("cache.type") ?: "in-memory"
         val sessionStoreType = environment?.getProperty("spring.session.store-type") ?: "none"
         val template = stringRedisTemplate
@@ -241,17 +241,17 @@ class DebugInfoService @Autowired constructor(
                 template != null -> "Redis (mail:newstate:*)"
                 else -> "インメモリ"
             }
-            val statusMap = linkedMapOf(
+            val statusMap = linkedMapOf<String, Any>(
                 "接続状態" to if (template == null) "無効 (StringRedisTemplate 未構成)" else "未使用 (in-memory モード)",
                 "キャッシュ方式" to cacheType,
                 "セッションストア" to sessionStoreType,
                 "新着判定状態" to newMailStateMode
             )
             sections.add(
-                mapOf(
-                    "id" to "redis",
-                    "title" to "Redis キャッシュ・永続化状態",
-                    "entries" to statusMap
+                com.example.mailapp.dto.DebugSectionDto(
+                    id = "redis",
+                    title = "Redis キャッシュ・永続化状態",
+                    entries = statusMap
                 )
             )
             return
@@ -381,17 +381,17 @@ class DebugInfoService @Autowired constructor(
             }
 
             if (result != null) {
-                sections.add(mapOf("id" to "redis", "title" to "Redis キャッシュ・永続化状態", "entries" to result.first))
-                sections.add(mapOf("id" to "redisKeysByType", "title" to "Redis キー内訳（種類別）", "entries" to result.second))
-                sections.add(mapOf("id" to "redisKeysByAccount", "title" to "Redis キー内訳（アカウント別）", "entries" to result.third))
+                sections.add(com.example.mailapp.dto.DebugSectionDto("redis", "Redis キャッシュ・永続化状態", result.first))
+                sections.add(com.example.mailapp.dto.DebugSectionDto("redisKeysByType", "Redis キー内訳（種類別）", result.second))
+                sections.add(com.example.mailapp.dto.DebugSectionDto("redisKeysByAccount", "Redis キー内訳（アカウント別）", result.third))
             }
         } catch (e: Exception) {
             log.warn("Failed to inspect Redis status for /api/debug/info: {}", e.message)
             sections.add(
-                mapOf(
-                    "id" to "redis",
-                    "title" to "Redis キャッシュ・永続化状態",
-                    "entries" to linkedMapOf(
+                com.example.mailapp.dto.DebugSectionDto(
+                    id = "redis",
+                    title = "Redis キャッシュ・永続化状態",
+                    entries = linkedMapOf(
                         "接続状態" to "ERROR (${e.message ?: "接続失敗"})",
                         "キャッシュ方式" to cacheType,
                         "セッションストア" to sessionStoreType

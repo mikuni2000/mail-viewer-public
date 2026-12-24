@@ -1,29 +1,29 @@
 # ==============================================================================
-# Stage 1: Frontend Build (Next.js SSG Export)
+# Stage 1: Frontend Build (Vite MPA)
 # ==============================================================================
-FROM node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS frontend-builder
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json frontend/.npmrc ./
 RUN npm ci
 
 COPY frontend/ ./
-# next.config.mjs の distDir: '../src/main/resources/static' に静的HTML/JS/CSSを出力
+# vite.config.ts の build.outDir: '../src/main/resources/static' に静的HTML/JS/CSSを出力
 RUN npm run build
 
 # ==============================================================================
 # Stage 2: Backend Build (Spring Boot Gradle Package)
 # ==============================================================================
-FROM eclipse-temurin:25.0.5_8-jdk@sha256:884a2f8692cc1e2c7e21f95914adf0ae0eafee9a7eb663a12169cc44468256ec AS backend-builder
+FROM eclipse-temurin:25.0.5.1_2-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS backend-builder
 WORKDIR /app
 
-# gradle-wrapper.jar がリポジトリに含まれないため Gradle 9.1.0 をインストール
+# gradle-wrapper.jar がリポジトリに含まれないため Gradle 9.9.4 をインストール
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://services.gradle.org/distributions/gradle-9.1.0-bin.zip -o /tmp/gradle.zip \
-    && echo "a17ddd85a26b6a7f5ddb71ff8b05fc5104c0202c6e64782429790c933686c806  /tmp/gradle.zip" | sha256sum -c - \
+    && curl -fsSL https://services.gradle.org/distributions/gradle-9.9.4-bin.zip -o /tmp/gradle.zip \
+    && echo "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b  /tmp/gradle.zip" | sha256sum -c - \
     && unzip -q /tmp/gradle.zip -d /opt \
     && rm /tmp/gradle.zip \
-    && ln -s /opt/gradle-9.1.0/bin/gradle /usr/local/bin/gradle
+    && ln -s /opt/gradle-9.9.4/bin/gradle /usr/local/bin/gradle
 
 COPY settings.gradle.kts build.gradle.kts ./
 COPY gradle/verification-metadata.xml ./gradle/verification-metadata.xml

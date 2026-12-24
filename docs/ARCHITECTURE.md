@@ -5,9 +5,9 @@
 本システムは、外部の IMAP メールサーバー（IMAP4rev1 および RFC 6851 `MOVE` 拡張対応サーバー）からメールを受信・解析し、セキュアかつ高速に閲覧するための Web メールビューアです。
 ※ メール移動、振り分け、ごみ箱移動等のメッセージ移動操作には IMAP のネイティブ `MOVE` コマンド（RFC 6851）を使用します。そのため、RFC 6851 `MOVE` に非対応の IMAP サーバーはサポート対象外となります。
 
-* **堅牢なバックエンド**: Spring Boot 3 (Java 25) による IMAP 通信、HTML サニタイズ、送信ドメイン認証（DMARC/SPF/DKIM/BIMI）の解析、および RDAP / JPRS WHOIS 連携によるドメイン作成日取得。
-* **高機能なフロントエンド**: Next.js 14 (React / TypeScript) による SPA。PC 向け 3モード切替レイアウトとスマホ向け 1画面階層遷移、および安全な外部リンク移動確認モーダルを提供。
-* **単一サーバー構成**: Next.js の静的エクスポート成果物を Spring Boot 内蔵 Tomcat が直接配信。ポート 8080 の単一プロセスで稼働。
+* **堅牢なバックエンド**: Spring Boot 3 (Java 25 / Kotlin) + Spring Security による IMAP 通信、HTML サニタイズ、送信ドメイン認証（DMARC/SPF/DKIM/BIMI）の解析、および RDAP / JPRS WHOIS 連携によるドメイン作成日取得。`springdoc-openapi` で OpenAPI 3.1 スキーマを自動生成。
+* **高機能なフロントエンド**: Vite 8 + React 18 (TypeScript) による MPA 静的ビルド（`/` と `/mobile/`）。OpenAPI 生成型（`openapi-typescript` / `openapi-fetch`）と TanStack Query によるキャッシュ・状態管理、PC 向け 3モード切替レイアウト、スマホ向け 1画面階層遷移、および安全な外部リンク移動確認モーダルを提供。
+* **単一サーバー構成**: Vite の静的ビルド成果物を Spring Boot 内蔵 Tomcat が直接配信。ポート 8080 の単一プロセスで稼働。
 * **ロードバランサー非依存の完全ステートレス設計（重要原則）**: アプリケーションは画面状態を持たずクライアントが folder や uid を明示指定する「完全ステートレス設計」を堅持。セッション情報（Spring Session Redis）および3大キャッシュ（ヘッダー、ドメイン情報、ソートインデックス）をすべて Redis にクラスタ共有することで、ロードバランサーから任意のコンテナへ振り分けられても同一動作を保証します。
 
 ---
@@ -24,9 +24,10 @@ flowchart TD
 
     subgraph Server["Spring Boot アプリケーション (Port: 8080)"]
         direction TB
-        Static["静的ファイル配信<br>(Embedded Tomcat)"]
-        Controller["MailController<br>(REST API /api/*)"]
-        ClientInterface["MailClient (Interface)<br>(プロトコル非依存クライアント抽象層)"]
+        Static["静的ファイル配信<br>(Embedded Tomcat / Vite MPA)"]
+        Security["Spring Security (SecurityFilterChain)<br>Deny-by-Default / Headers / CORS / Origin"]
+        Controller["機能別 REST Controllers (/api/*)<br>Auth / Folder / MailMessage / DomainInfo / Debug 等"]
+        ClientInterface["MailClient (細粒度 Interface 群)<br>(プロトコル非依存クライアント抽象層)"]
         
         subgraph Services["業務サービス層"]
             MailService["ImapMailService<br>(MailClient 実装 / Jakarta Mail)"]
@@ -51,13 +52,14 @@ flowchart TD
     Mobile -->|HTTP GET /mobile/| Static
     PC -.->|外部リンククリック捕捉| LinkConfirm
     Mobile -.->|外部リンククリック捕捉| LinkConfirm
-    PC -->|JSON API リクエスト| Controller
-    Mobile -->|JSON API リクエスト| Controller
-    LinkConfirm -->|ドメイン登録情報問い合わせ| Controller
+    PC -->|JSON API / SSE リクエスト| Security
+    Mobile -->|JSON API / SSE リクエスト| Security
+    LinkConfirm -->|ドメイン登録情報問い合わせ| Security
 
+    Security --> Controller
     Controller --> ClientInterface
     ClientInterface -.->|DI 実装注入| MailService
-    Controller --> Session
+    Security --> Session
     Controller --> Rdap
     Controller --> HeaderCache
     MailService --> AuthService
@@ -85,15 +87,16 @@ flowchart TD
 | レイヤー | 技術 | 選定理由 |
 | :--- | :--- | :--- |
 | **言語（サーバー）** | Kotlin 2.4.21 (JVM 25) | Null 安全性・Data Class による簡潔な DTO 実装、高い生産性と Java 25 仮想スレッド（Virtual Threads）標準対応。 |
-| **フレームワーク** | Spring Boot 3.5.7 | エンタープライズ標準の信頼性、組み込み Tomcat による単一 JAR 実行、DI コンテナ。 |
+| **フレームワーク** | Spring Boot 3.5.7 / Spring Security | エンタープライズ標準の信頼性、組み込み Tomcat による単一 JAR 実行、Deny-by-Default 認可と `NimbusJwtDecoder` による OIDC JWT 検証。 |
+| **API 契約** | springdoc-openapi 2.9.1 | コントローラー・DTO から OpenAPI 3.1 スキーマ（`frontend/openapi.json`）を自動生成し、フロントエンド型定義の単一情報源とする。 |
 | **メール通信** | Jakarta Mail (Angus Mail) 2.0.3 | IMAP4rev1 / UIDFolder に標準対応した業界デファクトのメールクライアントライブラリ。 |
 | **セキュリティ・解析** | jsoup 1.18.1 | 安全な HTML パーサー。悪意あるタグ/属性をホワイトリスト方式で完全除去。 |
 | **キャッシュストア** | Redis (Spring Data Redis) / インメモリ | `cache.type` 設定による単一環境変数でのインメモリ ⇔ Redis シームレス切り替え。GenericJackson2JsonRedisSerializer による DTO JSON 永続化。 |
 | **セッションストア** | Spring Session (Redis) / 組み込みTomcat (インメモリ) | `spring.session.store-type` による単一環境変数での切り替え。複数台スケールアウトやコンテナ再起動時でもログイン状態を完全維持。 |
 | **死活監視** | Spring Boot Actuator | ロードバランサー / コンテナ基盤用ヘルスチェックエンドポイント（`/actuator/health`）。 |
 | **コンテナ化** | Docker (マルチステージビルド) | Node.js 22 + Gradle/Temurin 25-jdk + Temurin 25-jre-alpine による高効率な単一軽量コンテナ。 |
-| **言語（クライアント）** | TypeScript 5 | 型定義の完全同期、実行時エラーの未然防止。 |
-| **フロントエンド** | Next.js 14 (React 18) | 静的エクスポート（`output: 'export'`）により、Node.js サーバーを別途立てずに Spring Boot から即時配信可能。 |
+| **言語（クライアント）** | TypeScript 5 | OpenAPI 生成型（`openapi-typescript`）によるバックエンド DTO との完全同期、実行時エラーの未然防止。 |
+| **フロントエンド** | Vite 8 + React 18 / TanStack Query / `openapi-fetch` | MPA 静的ビルドにより常駐 Node.js サーバー不要で Spring Boot から即時配信可能。高速ビルド・Vitest/Playwright テスト連携・宣言的サーバー状態キャッシュを実現。 |
 | **スタイル** | CSS Variables (Vanilla CSS) | 外部 CSS ライブラリに依存せず、OS のダークテーマ/ライトテーマに完全追従。 |
 
 ---
@@ -103,34 +106,34 @@ flowchart TD
 開発およびクラウド運用のコストを最小化するため、フロントエンドとバックエンドを単一のポート（8080）および単一のコンテナイメージで統合しています。
 
 ### 1. 単一ポート統合の仕組み
-1. `frontend/next.config.mjs` で `distDir: '../src/main/resources/static'` を指定。
-2. `npm run build` を実行すると、生成された HTML/JS/CSS が直接 Spring Boot の静的リソース配下に配置される。
+1. [`frontend/vite.config.ts`](../frontend/vite.config.ts) で `build.outDir: '../src/main/resources/static'` および MPA エントリ（`index.html`, `mobile/index.html`）を指定。
+2. `npm run build` を実行すると、生成された HTML/JS/CSS（`assets/*`）が直接 Spring Boot の静的リソース配下に配置される。
 3. [`WebConfig.kt`](../src/main/kotlin/com/example/mailapp/config/WebConfig.kt) が `/mobile` へのアクセスを内部フォワードし、Spring Boot 単体でルーティングを完結。
-4. ユーザーは `./gradlew bootRun` の 1コマンドだけで、REST API と Web UI の両方を利用可能。
+4. ユーザーは `gradle bootRun`（または `./run.sh --build`）だけで、REST API と Web UI の両方を利用可能。
 
 ### 2. マルチステージビルド Dockerfile の構造
 本プロジェクトルートに配置された [`Dockerfile`](../Dockerfile) は 3 段階のマルチステージビルドを採用しています。
 * **Stage 1 (Frontend Build)**:
-  `node:22-alpine` をベースに `frontend/` 配下の npm 依存関係をインストールし、静的エクスポート（`npm run build`）を実行。
+  `node:22-alpine` をベースに `frontend/` 配下の npm 依存関係をインストールし、Vite MPA 静的ビルド（`npm run build`）を実行。
 * **Stage 2 (Backend Build)**:
-  Gradle + JDK 25 (`eclipse-temurin:25-jdk`) をベースに、Stage 1 で出力された静的アセットを取り込んで `./gradlew bootJar --no-daemon` を実行し、単一実行可能 JAR を生成。
+  Gradle + JDK 25 (`eclipse-temurin:25-jdk`) をベースに、Stage 1 で出力された静的アセットを取り込んで `gradle bootJar --no-daemon` を実行し、単一実行可能 JAR を生成。
 * **Stage 3 (Runtime Runner)**:
   極小の `eclipse-temurin:25-jre-alpine` 上にビルド成果物 JAR のみを配置。ポート 8080 を EXPOSE し、タイムゾーン `Asia/Tokyo`（`-Duser.timezone=Asia/Tokyo`）および仮想スレッド（Virtual Threads）有効の Java コマンドで起動。
 * **死活監視**:
   ロードバランサーやコンテナ基盤のヘルスチェックパスとして `/actuator/health` を指定可能。
 
 ### 3. アーキテクチャ選定理由（単一サーバー統合 BFF 構成を採用した理由）
-本システムは、画面配信・OIDC Full BFF・メール業務 API を単一の Spring Boot プロセスに統合する **単一サーバー統合 BFF 構成（SPA + 統合 BFF 構成）** を採用しています。
+本システムは、画面配信・OIDC Full BFF・メール業務 API を単一の Spring Boot プロセスに統合する **単一サーバー統合 BFF 構成（Vite MPA + 統合 BFF 構成）** を採用しています。
 
 * **BFF + リソースサーバー分離構成（Token-Mediating BFF + 独立 API サーバー）を選ばなかった理由**:
   * 単一 Web アプリケーション用途に対して、サービス・コンテナ数、デプロイ管理、BFF → リソースサーバー間の通信ホップ、およびトークン中継（`TokenRelay` 等）の運用コストが増加するため。
   * 通常の IMAP サーバー接続では外部リソースサーバーへ OIDC `access_token` を送信する必要がなく、単一プロセス内で「セッション Cookie → Redis セッション / Vault 復元 → IMAP 接続」を最短経路で完結できるため。
-* **Next.js の SSR / RSC を選ばなかった理由**:
+* **SSR / RSC フレームワークではなく Vite 静的ビルドを選んだ理由**:
   * ログイン必須のメールクライアントであり SEO が不要であるとともに、一覧操作・リサイズ・スワイプ・キーボード操作・SSE ストリーミング・0ms ローカルキャッシュ表示など操作の大半がクライアント側状態に依存するため。
-  * 静的エクスポート（`output: 'export'`）を採用することで常駐 Node.js サーバーを不要とし、単一 JAR / 単一コンテナ構成のシンプルさと軽量性を維持するため。
+  * Vite の MPA 静的ビルドを採用することで常駐 Node.js サーバーを不要とし、高速なビルド・テスト（Vitest）と単一 JAR / 単一コンテナ構成のシンプルさを両立できるため。
 * **将来のマルチクライアント拡張方針**:
   * 将来 iOS / Android ネイティブアプリや外部クライアント連携が必要になった場合は、まず単一コンテナのまま `Authorization: Bearer <access_token (JWT)>` を受け付けるハイブリッド認証（ブラウザはセッション Cookie、ネイティブ/外部クライアントは Bearer JWT）を追加する方針とします。
-  * `/api/*` はすでに画面状態を持たない完全ステートレス REST API であり、認証・アカウント解決も [`SessionAccountResolver.kt`](../src/main/kotlin/com/example/mailapp/security/SessionAccountResolver.kt) に集約されているため、さらなる大規模化が必要になった段階で BFF とリソースサーバーを別コンテナへ分離することも容易です。
+  * `/api/*` はすでに画面状態を持たない完全ステートレス REST API であり、認証・アカウント解決も Spring Security（[`SecurityConfig.kt`](../src/main/kotlin/com/example/mailapp/config/SecurityConfig.kt) / [`SessionAccountResolver.kt`](../src/main/kotlin/com/example/mailapp/security/SessionAccountResolver.kt)）に集約されているため、さらなる大規模化が必要になった段階で BFF とリソースサーバーを別コンテナへ分離することも容易です。
 
 ---
 
@@ -233,7 +236,8 @@ Redis 内でデータ混同を防ぎ、利用者単位での完全分離と高�
 * **セッション属性の JSON シリアライズ**:
   * `RedisConfig` および `RedisSessionConfig` に定義された `springSessionDefaultRedisSerializer`（`GenericJackson2JsonRedisSerializer`）により、セッション属性が Jackson 経由で JSON 形式で Redis に保存されます。Redis CLI や監視ツール等で格納情報が直接可視化でき、運用管理性が向上します。
 * **コード透過性**:
-  * `MailController` 等のバックエンドコードは標準の `HttpSession` API を介してやり取りするため、セッションストアの切り替えによる既存ロジックの修正は一切不要です。
+  * `AuthController` や `SessionAuthenticationFilter` 等のバックエンドコードは標準の `HttpSession` API を介してやり取りするため、セッションストアの切り替えによる既存ロジックの修正は一切不要です。
+  * なお、`SecurityConfig` では `NullSecurityContextRepository` を採用しているため、復号済み IMAP パスワードを含む `SecurityContext` が Redis セッションへシリアライズされることはありません。
 
 ### 5. スティッキーセッション非依存の完全ステートレス設計と縮退耐障害性
 本システムは、**「完全ステートレス設計（画面状態を持たず、クライアントが folder や uid を明示指定）」**をアーキテクチャの根幹として堅持しています。
@@ -260,7 +264,7 @@ Redis 内でデータ混同を防ぎ、利用者単位での完全分離と高�
 | IMAP 同時接続制限 (`ImapConnectionLimiter`) | ユーザー8 / サーバー100（`imap.max-connections-*`） | 実質の上限が最大 N 倍になる。IMAP サーバー側の接続上限が厳しい場合は、設定値を「許容上限 ÷ 台数」に調整する |
 
 * いずれも台数が増えても **機能が壊れることはなく、制限が緩くなるだけ** の劣化です。各コンテナ内の過負荷・総当たりに対する保護としては有効です。
-* 厳密な全体制限が必要になった場合は、Redis（`INCR` + `EXPIRE` / TTL 付きリースキー）を使った共有実装へ差し替えます。差し替え対象は上記2クラスのみで、呼び出し側（`MailController` / `ImapConnectionFactory`）の変更は不要な設計です。
+* 厳密な全体制限が必要になった場合は、Redis（`INCR` + `EXPIRE` / TTL 付きリースキー）を使った共有実装へ差し替えます。差し替え対象は上記2クラスのみで、呼び出し側（`AuthController` / `ImapConnectionFactory`）の変更は不要な設計です。
 
 #### 複数台構成にするときのアプリ側チェックリスト
 1. `SESSION_STORE_TYPE=redis` にする（`none` の場合、別コンテナへの振り分けでログイン状態が失われる）。
@@ -332,9 +336,9 @@ sequenceDiagram
 
 ---
 
-## 1.7 プロトコル非依存クライアント抽象化（MailClient）とクラス設計
+## 1.7 プロトコル非依存クライアント抽象化（細粒度 MailClient）と機能別コントローラー設計
 
-本システムでは、**依存性逆転の原則（DIP: Dependency Inversion Principle）** に基づき、コントローラー層から特定の通信プロトコル（IMAP / `jakarta.mail.*`）への直接依存を排除した **プロトコル非依存クライアント抽象層（`com.example.mailapp.client`）** を採用しています。
+本システムでは、**依存性逆転の原則（DIP）** と **インターフェース分離の原則（ISP）** に基づき、コントローラー層を機能単位に分割（`AuthController`, `FolderController`, `MailMessageController`, `MailSendController`, `DomainInfoController`, `DebugController`, `SortRuleController`, `AiAnalysisController`, `LoginHistoryController`, `OAuthController`）し、メールクライアント層も責務ごとの細粒度インターフェース（`MailConnectionClient`, `MailFolderClient`, `MailMessageQueryClient`, `MailMessageDetailClient`, `MailMessageCommandClient`）とそれらを束ねる `MailClient` で抽象化しています。
 
 ### クラス構成と依存関係図
 
@@ -342,35 +346,47 @@ sequenceDiagram
 classDiagram
     direction TB
 
-    class MailController {
-        -MailClient mailService
-        +login(LoginRequest, HttpSession)
-        +getFolders(HttpSession)
+    class AuthController {
+        -MailConnectionClient connectionClient
+        +getStatus()
+        +login(LoginRequest)
+        +logout()
+        +switchAccount(...)
+        +removeAccount(...)
+    }
+
+    class FolderController {
+        -MailFolderClient folderClient
+        +getFolders()
+        +getFolderCounts()
+        +createFolder(...)
+        +renameFolder(...)
+        +deleteFolder(...)
+        +appendEml(...)
+        +getQuota()
+    }
+
+    class MailMessageController {
+        -MailMessageQueryClient queryClient
+        -MailMessageDetailClient detailClient
+        -MailMessageCommandClient commandClient
         +getEmails(...)
         +streamEmails(...)
         +getMessageDetail(uid, folder)
-        +batchFlagMessages(body, ...)
-        +batchSeenMessages(body, ...)
-        +batchMoveMessages(body, ...)
-        +batchDeleteMessages(body, ...)
+        +batchFlagMessages(...)
+        +batchSeenMessages(...)
+        +batchMoveMessages(...)
+        +batchDeleteMessages(...)
+        +batchDispatchMessages(...)
     }
 
     class MailClient {
         <<interface>>
-        +testConnection(username, password) boolean
-        +fetchFolders(username, password) List~FolderDto~
-        +fetchFolderCounts(username, password) List~FolderDto~
-        +createFolder(username, password, folderName) void
-        +renameFolder(username, password, oldName, newName) void
-        +deleteFolder(username, password, folderName) void
-        +fetchMailPage(...) MailPageDto
-        +streamMailPage(..., consumer) void
-        +fetchMailDetailByUid(username, password, folder, uid) MailDetailDto
-        +fetchAttachment(username, password, folder, uid, index) AttachmentData
-        +setMessagesFlagged(username, password, folder, uids, flagged) boolean
-        +setMessagesSeen(username, password, folder, uids, seen) boolean
-        +deleteMessages(username, password, folder, uids) boolean
-        +moveMessages(username, password, src, dst, uids) boolean
+        extends MailConnectionClient
+        extends MailFolderClient
+        extends MailMessageQueryClient
+        extends MailMessageDetailClient
+        extends MailMessageCommandClient
     }
 
     class MailFolder {
@@ -411,9 +427,9 @@ classDiagram
         +MailAuthenticationException(message, cause)
     }
 
-    MailController --> MailClient : 依存（DI注入）
-    MailController --> MailClientException : catch & エラー応答
-    MailController --> MailAuthenticationException : catch & 401応答
+    AuthController --> MailClient : MailConnectionClient 経由で依存
+    FolderController --> MailClient : MailFolderClient 経由で依存
+    MailMessageController --> MailClient : Query/Detail/Command Client 経由で依存
     MailClient <|.. ImapMailService : 実装 (implements)
     MailFolder <|.. FolderDto : 実装 (implements)
     MailClient ..> MailFolder : モデル受渡
@@ -424,13 +440,13 @@ classDiagram
 
 ### 設計上のメリットと将来の拡張性
 
-1. **プロトコル完全隠蔽（上位層の保護）**:
-   * `MailController` には `jakarta.mail.*` の import が一切存在せず、戻り値・引数も自前モデル（`FolderDto` / `MailFolder` / `MailDetailDto` 等）に完全に正規化されています。
-   * 下位層で発生したプロトコル固有の例外（`MessagingException` や `AuthenticationFailedException`）は、`ImapMailService` の境界で `MailClientException` / `MailAuthenticationException` へ自動変換されるため、プロトコル変更時にもコントローラー層の例外処理ロジックが壊れません。
+1. **プロトコル完全隠蔽と責務分離**:
+   * コントローラー層には `jakarta.mail.*` の import が一切存在せず、戻り値・引数も型付き DTO（`FolderDto` / `MailDetailDto` / `SessionStatusResponseDto` 等）に完全に正規化されています。認証済みアカウントの注入も `@CurrentMailAccount` 引数リゾルバーで統一されています。
+   * 下位層で発生したプロトコル固有の例外（`MessagingException` や `AuthenticationFailedException`）は、`ImapMailService` の境界で `MailClientException` / `MailAuthenticationException` へ自動変換され、`GlobalExceptionHandler` が統一形式の `ApiErrorResponse` へ変換します。
 2. **将来のプロバイダー拡張（Gmail API / Microsoft Graph API）**:
-   * 将来 Gmail REST API や Microsoft Graph API、JMAP（RFC 8620）等に対応する場合でも、`MailClient` を実装した `GmailApiClient` や `GraphApiMailClient` を追加し、Spring DI で差し替えるだけで対応が可能です。
+   * 将来 Gmail REST API や Microsoft Graph API、JMAP（RFC 8620）等に対応する場合でも、`MailClient`（または必要な細粒度インターフェース群）を実装したクライアントを追加し、Spring DI で差し替えるだけで対応が可能です。
 3. **単体テスト・モック化の容易性**:
-   * コントローラーテスト（`MailControllerTest`）では、外部の IMAP サーバーを起動することなく `MailClient` インターフェースを `@MockitoBean` で簡単にモック可能です。
+   * 各機能別コントローラーテスト（`AuthControllerTest`, `FolderControllerTest`, `MailMessageControllerTest` 等）では、必要な細粒度インターフェースのみを `@MockitoBean` でモックして高速に検証できます。
 
 ---
 
@@ -706,12 +722,12 @@ UI 層では、移動・振り分け・削除およびフォルダー全件操�
 
 ## 1.12 バックエンドとフロントエンドの責務境界
 
-本システムは配信・デプロイ構成上、Spring Boot が Next.js の静的エクスポート成果物を配信する単一プロセス・単一ポート統合（[1.4](#14-単一ポート統合--マルチステージビルド-dockerfile-による単一コンテナ化)）を採用していますが、**アプリケーション設計上の責務は REST API / SSE および型定義（[`frontend/src/types/mail.ts`](../frontend/src/types/mail.ts)）を境界として明確に分離**しています。
+本システムは配信・デプロイ構成上、Spring Boot が Vite MPA の静的ビルド成果物を配信する単一プロセス・単一ポート統合（[1.4](#14-単一ポート統合--マルチステージビルド-dockerfile-による単一コンテナ化)）を採用していますが、**アプリケーション設計上の責務は OpenAPI 3.1 スキーマ（[`frontend/openapi.json`](../frontend/openapi.json) → [`frontend/src/api/schema.d.ts`](../frontend/src/api/schema.d.ts)）および REST API / SSE を境界として明確に分離**しています。
 
 ### 1. 基本方針
 
-* **バックエンド（Spring Boot / Kotlin）**: 外部プロトコル通信（IMAP / SMTPS / RDAP / WHOIS）、MIME・認証ヘッダーの解析とデータ正規化、HTML サニタイズ、認証セッション・暗号化、およびサーバー側キャッシュ管理を担います。
-* **フロントエンド（Next.js / TypeScript SPA）**: 画面状態の保持、PC/スマホそれぞれの UI レンダリングとレイアウト制御、ユーザー操作の体験最適化（楽観的更新・デバウンス・チャンク分割・先読み補充）、およびブラウザ側のサンドボックス隔離を担います。
+* **バックエンド（Spring Boot / Kotlin）**: 外部プロトコル通信（IMAP / SMTPS / RDAP / WHOIS）、MIME・認証ヘッダーの解析とデータ正規化、HTML サニタイズ、Spring Security による認可・認証セッション・暗号化、OpenAPI スキーマ定義、およびサーバー側キャッシュ管理を担います。
+* **フロントエンド（Vite + React 18 / TypeScript / TanStack Query）**: 画面状態・TanStack Query キャッシュの保持、OpenAPI 生成クライアント（`openapi-fetch`）による型安全な通信、PC/スマホそれぞれの UI レンダリングとレイアウト制御、ユーザー操作の体験最適化（楽観的更新・デバウンス・チャンク分割・先読み補充）、およびブラウザ側のサンドボックス隔離を担います。
 
 ### 2. 領域別の責務分担
 

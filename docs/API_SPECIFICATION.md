@@ -12,8 +12,11 @@
   * `server.servlet.session.cookie.secure=${SESSION_COOKIE_SECURE:false}`（本番HTTPS環境でTrue適用可能）
 * **データフォーマット**: JSON (`Content-Type: application/json`)
 * **文字コード**: UTF-8
+* **OpenAPI 3.1 スキーマ（Single Source of Truth）**:
+  * `springdoc-openapi` により全コントローラーから OpenAPI 3.1 仕様書（[`frontend/openapi.json`](../frontend/openapi.json)）を自動生成（`gradle generateOpenApiSpec`）し、フロントエンドは `npm run generate:api`（`openapi-typescript`）で `frontend/src/api/schema.d.ts` を生成して `openapi-fetch` で型安全に通信します。
+  * ランタイムの `/v3/api-docs` および Swagger UI は既定で無効（`SPRINGDOC_API_DOCS_ENABLED` / `SPRINGDOC_SWAGGER_UI_ENABLED` で明示有効化時のみ公開）。
 * **CORS 許可仕様（`/api/**`）**:
-  本アプリケーションは Spring Boot による単一ポート統合構成（フロントエンド静的リソースを同一ポート 8080 から配信）を採用しているため、通常運用時は同一オリジン通信となり CORS 設定は不要です。将来のスマホネイティブアプリ（Capacitor / Ionic）や分離開発環境からのアクセスのために CORS 設定を設けています。
+  本アプリケーションは Spring Boot による単一ポート統合構成（フロントエンド静的リソースを同一ポート 8080 から配信）を採用しているため、通常運用時は同一オリジン通信となり CORS 設定は不要です。将来のスマホネイティブアプリ（Capacitor / Ionic）や分離開発環境からのアクセスのために CORS 設定を Spring Security（[`SecurityConfig.kt`](../src/main/kotlin/com/example/mailapp/config/SecurityConfig.kt)）に集約しています。
   * **許可パス**: `/api/**`
   * **許可 HTTP メソッド**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`
   * **許可ヘッダー**: すべて（`*`）
@@ -21,7 +24,7 @@
   * **許可オリジン運用ルール**:
     * 開発時・ローカル検証時も含め、ポート番号の過剰なワイルドカード（`http://localhost:*`、`http://127.0.0.1:*`）は脆弱性（他ローカルプロセスからの悪意あるクロスオリジンリクエストリスク）を避けるため排除します。
     * **本番運用時**: 必ず環境変数 `CORS_ALLOWED_ORIGINS` に信頼できる正規オリジン（例: `https://mail.example.com,capacitor://localhost`）のみを限定指定します。
-    * デフォルト値: `http://localhost:3000,http://localhost:8080,http://192.168.1.*:8080,capacitor://localhost,ionic://localhost`
+    * デフォルト値: `http://localhost:5173,http://localhost:3000,http://localhost:8080,http://192.168.1.*:8080,capacitor://localhost,ionic://localhost`
 
 ---
 
@@ -32,7 +35,7 @@
 | `GET` | `/actuator/health` | 死活監視・ヘルスチェック（ロードバランサー / コンテナ基盤用） | 不要 |
 | `GET` | `/actuator/info` | アプリケーション基本情報 | 不要 |
 | `GET` | `/api/status` | 現在のログイン状態・利用可能サーバー・アカウント一覧の確認 | 不要 |
-| `GET` | `/api/debug/info` | 非機密のサーバー設定・環境変数一覧の取得（「IMAPメールについて」用） | 不要 |
+| `GET` | `/api/debug/info` | 非機密のサーバー設定・環境変数一覧の取得（「IMAPメールについて」用） | **要** |
 | `POST` | `/api/login` | ログイン・アカウント追加（IMAP認証テスト ＆ セッション確立） | 不要 |
 | `POST` | `/api/logout` | 全アカウント一括ログアウト（セッション破棄） | 要 |
 | `POST` | `/api/accounts/switch` | アクティブアカウントの切り替え | **要** |
@@ -126,7 +129,7 @@ Spring Boot Actuator によるアプリケーションの生存確認エンド�
 ---
 
 ### 2.2 デバッグ・環境変数一覧取得: `GET /api/debug/info`
-「IMAPメールについて」モーダル向けに、非機密のサーバー設定および環境変数一覧を返却します（認証不要）。パスワードや暗号鍵等の機密値は含みません。
+「IMAPメールについて」モーダル向けに、非機密のサーバー設定および環境変数一覧を返却します（**要認証**: `ROLE_MAIL_USER` または `ROLE_APP_USER`）。パスワードや暗号鍵等の機密値は含みません。
 
 ---
 

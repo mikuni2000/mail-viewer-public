@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { MAX_DISPLAY_CANDIDATE_DOMAINS } from '../../hooks/useSortRuleTest';
 

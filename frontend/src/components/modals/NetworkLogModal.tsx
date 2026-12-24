@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useMemo, useState } from 'react';
 import { Modal, ModalCloseButton } from '../common/Modal';
 import { clearNetworkLogs, NetworkLogEntry, useNetworkLogs } from '../../utils/networkActivity';

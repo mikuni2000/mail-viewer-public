@@ -161,12 +161,20 @@ HTML メールやテキストメール内の外部リンクは、一見安全な
 
 ---
 
-## 3.4 セッション・通信セキュリティ（サーバーサイド）
+## 3.4 セッション・通信セキュリティ（Spring Security / サーバーサイド）
 
-認証セッションの乗っ取り・情報漏洩・不正リクエストを防止するため、サーバーサイドで以下の多層防御を実施しています。
+認証セッションの乗っ取り・情報漏洩・不正リクエストを防止するため、Spring Security（[`SecurityConfig.kt`](../src/main/kotlin/com/example/mailapp/config/SecurityConfig.kt)）を中心に以下の多層防御を実施しています。
 
+* **Deny-by-Default 認可（`SecurityFilterChain`）**:
+  * `/api/**` は原則すべて認証必須とし、公開エンドポイント（`/api/status`, `/api/login`, `/api/logout`, `/api/oauth2/**`, `/actuator/health`, `/actuator/info` および静的アセット）のみを明示的に許可します。
+  * [`SessionAuthenticationFilter`](../src/main/kotlin/com/example/mailapp/security/SessionAuthenticationFilter.kt) が `HttpSession` と `X-Account-Id` ヘッダーから認証済みアカウント（[`MailViewerPrincipal`](../src/main/kotlin/com/example/mailapp/security/MailViewerPrincipal.kt)）を解決して `SecurityContext` へ格納し、コントローラーは `@CurrentMailAccount` 引数リゾルバー（[`CurrentMailAccountArgumentResolver`](../src/main/kotlin/com/example/mailapp/security/CurrentMailAccountArgumentResolver.kt)）経由で受け取ります。
+  * `SecurityContextRepository` には **`NullSecurityContextRepository`** を設定し、復号済み IMAP パスワードを含むプリンシパルが Redis セッションへシリアライズされることを防ぎます。
+* **セキュリティヘッダー・キャッシュ制御・CORS・Origin 検証の統合**:
+  * `SecurityFilterChain` の `headers {}`（`X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, [`PathBasedCacheControlHeaderWriter`](../src/main/kotlin/com/example/mailapp/security/PathBasedCacheControlHeaderWriter.kt) による `/api/**` の `no-store`）、`cors {}`、および [`SameOriginRequestFilter`](../src/main/kotlin/com/example/mailapp/security/SameOriginRequestFilter.kt)（状態変更 API への Origin/Referer 検証）を単一のセキュリティチェーンで一元管理します。
+* **OIDC JWT 署名検証**:
+  * [`OAuthJwtVerifier`](../src/main/kotlin/com/example/mailapp/service/OAuthJwtVerifier.kt) は Spring Security 標準の `NimbusJwtDecoder` を利用して ID トークンおよび Back-Channel Logout トークンの署名・クレームを検証します。
 * **Session Fixation 対策**: ログイン認証成功時に `HttpServletRequest.changeSessionId()` を呼び出してセッションIDを再生成。
 * **セッション Cookie 属性 & 寿命**: `HttpOnly=true`、`SameSite=Lax`、`Secure`（環境変数 `SESSION_COOKIE_SECURE` で制御）、`Max-Age=24h`（`SESSION_COOKIE_MAX_AGE`）を設定し、さらに `app.session.max-lifetime=24h` により絶対有効期限を強制。
 * **セッション内パスワード暗号化**: `SessionPasswordCrypto` によりセッションへ保存する IMAP/SMTP パスワードを AES-256-GCM で暗号化（`APP_SESSION_ENCRYPTION_KEY`）。
-* **ログインレート制限 & Origin 検証**: `LoginRateLimiter` によるアカウント／IP 単位の試行回数制限（超過時は `429`）と、`SameOriginRequestFilter` による状態変更リクエストの Origin/Referer 検証を実施。
+* **ログインレート制限**: `LoginRateLimiter` によるアカウント／IP 単位の試行回数制限（超過時は `429`）。
 

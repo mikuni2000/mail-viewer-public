@@ -69,9 +69,11 @@ internal class SortIndexCacheTest {
         `when`(mockRedis.scan(any(ScanOptions::class.java))).thenReturn(mockCursor)
 
         val service = ImapMailService(
-            props, null, null, null,
-            Duration.ofDays(14), Duration.ofSeconds(120),
-            mockRedis, ObjectMapper()
+            imapProperties = props,
+            headerCacheTtl = Duration.ofDays(14),
+            sortCacheTtl = Duration.ofSeconds(120),
+            redisTemplate = mockRedis,
+            objectMapper = ObjectMapper()
         )
 
         service.evictSortCache("user@example.com", "INBOX")

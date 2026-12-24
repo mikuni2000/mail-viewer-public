@@ -1,0 +1,3208 @@
+{
+  "components" : {
+    "responses" : {
+      "ApiError" : {
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ApiErrorResponse"
+            }
+          }
+        },
+        "description" : "エラーレスポンス"
+      }
+    },
+    "schemas" : {
+      "AccountSessionDto" : {
+        "properties" : {
+          "authType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "oauthProvider" : {
+            "type" : [ "string", "null" ]
+          },
+          "serverId" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "authType", "id", "serverId", "username" ],
+        "type" : "object"
+      },
+      "AiAnalysisSummaryDto" : {
+        "properties" : {
+          "phishingRank" : {
+            "type" : "string"
+          },
+          "phishingScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "qualityRank" : {
+            "type" : "string"
+          },
+          "qualityScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "phishingRank", "phishingScore", "qualityRank", "qualityScore" ],
+        "type" : "object"
+      },
+      "AiMailAnalysisResponse" : {
+        "properties" : {
+          "advice" : {
+            "type" : "string"
+          },
+          "analyzedAt" : {
+            "type" : "string"
+          },
+          "appliedMode" : {
+            "type" : "string"
+          },
+          "cached" : {
+            "type" : "boolean"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "phishingRank" : {
+            "type" : "string"
+          },
+          "phishingScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "promptVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "qualityRank" : {
+            "type" : "string"
+          },
+          "qualityReasons" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "qualityScore" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "securityReasons" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "advice", "analyzedAt", "appliedMode", "cached", "model", "phishingRank", "phishingScore", "provider", "qualityRank", "qualityReasons", "qualityScore", "securityReasons" ],
+        "type" : "object"
+      },
+      "AiPromptPreviewDto" : {
+        "properties" : {
+          "promptVersion" : {
+            "type" : "string"
+          },
+          "systemPrompt" : {
+            "type" : "string"
+          },
+          "userPrompt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "promptVersion", "systemPrompt", "userPrompt" ],
+        "type" : "object"
+      },
+      "ApiErrorResponse" : {
+        "properties" : {
+          "error" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "error" ],
+        "type" : "object"
+      },
+      "AppUserInfoDto" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "providerId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "providerId", "userId" ],
+        "type" : "object"
+      },
+      "AppendEmlResponseDto" : {
+        "properties" : {
+          "folder" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "folder", "success" ],
+        "type" : "object"
+      },
+      "AttachmentDto" : {
+        "properties" : {
+          "contentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "index" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "index", "size" ],
+        "type" : "object"
+      },
+      "AuthStatusDto" : {
+        "properties" : {
+          "details" : {
+            "type" : [ "string", "null" ]
+          },
+          "domain" : {
+            "type" : [ "string", "null" ]
+          },
+          "ip" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "BatchDeleteResponseDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "count", "success", "uids" ],
+        "type" : "object"
+      },
+      "BatchFlaggedResponseDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "flagged" : {
+            "type" : "boolean"
+          },
+          "folder" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "count", "flagged", "folder", "success", "uids" ],
+        "type" : "object"
+      },
+      "BatchMessageRequest" : {
+        "properties" : {
+          "all" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "flagged" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "folder" : {
+            "type" : [ "string", "null" ]
+          },
+          "seen" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "targetFolder" : {
+            "type" : [ "string", "null" ]
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "BatchSeenResponseDto" : {
+        "properties" : {
+          "all" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "folder" : {
+            "type" : "string"
+          },
+          "seen" : {
+            "type" : "boolean"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "required" : [ "folder", "seen", "success" ],
+        "type" : "object"
+      },
+      "CreateFolderRequest" : {
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CreateFolderResponseDto" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "name", "success" ],
+        "type" : "object"
+      },
+      "DebugInfoResponseDto" : {
+        "properties" : {
+          "env" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "sections" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DebugSectionDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "env", "sections" ],
+        "type" : "object"
+      },
+      "DebugSectionDto" : {
+        "properties" : {
+          "entries" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "entries", "id", "title" ],
+        "type" : "object"
+      },
+      "DeleteFolderResponseDto" : {
+        "properties" : {
+          "folder" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "folder", "success" ],
+        "type" : "object"
+      },
+      "DispatchItemResult" : {
+        "properties" : {
+          "destUid" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "targetFolder" : {
+            "type" : [ "string", "null" ]
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "uid" ],
+        "type" : "object"
+      },
+      "DispatchResultDto" : {
+        "properties" : {
+          "destinations" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "object", "null" ]
+          },
+          "movedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DispatchItemResult"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "skippedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "totalProcessed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "movedCount", "skippedCount", "success", "totalProcessed" ],
+        "type" : "object"
+      },
+      "DomainAuthDto" : {
+        "properties" : {
+          "authServId" : {
+            "type" : [ "string", "null" ]
+          },
+          "authenticated" : {
+            "type" : "boolean"
+          },
+          "bimi" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthStatusDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dkim" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthStatusDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dmarc" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthStatusDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "overallStatus" : {
+            "type" : [ "string", "null" ]
+          },
+          "rawHeader" : {
+            "type" : [ "string", "null" ]
+          },
+          "spf" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthStatusDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "authenticated" ],
+        "type" : "object"
+      },
+      "DomainInfoDto" : {
+        "properties" : {
+          "domain" : {
+            "type" : [ "string", "null" ]
+          },
+          "domainAgeDays" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "error" : {
+            "type" : [ "string", "null" ]
+          },
+          "isNewlyRegistered" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "registrableDomain" : {
+            "type" : [ "string", "null" ]
+          },
+          "registrar" : {
+            "type" : [ "string", "null" ]
+          },
+          "registrationDate" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "DraftSaveResultDto" : {
+        "properties" : {
+          "folder" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "folder", "success" ],
+        "type" : "object"
+      },
+      "FolderDto" : {
+        "properties" : {
+          "fullName" : {
+            "type" : [ "string", "null" ]
+          },
+          "holdsMessages" : {
+            "type" : "boolean"
+          },
+          "messageCount" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "recentCount" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "role" : {
+            "enum" : [ "INBOX", "TRASH", "SENT", "DRAFTS", "JUNK", "ARCHIVE", "OTHER" ],
+            "type" : "string"
+          },
+          "uidNext" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "unreadCount" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "holdsMessages", "role" ],
+        "type" : "object"
+      },
+      "FolderPatternsDto" : {
+        "properties" : {
+          "archive" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archive" ],
+        "type" : "object"
+      },
+      "FolderUidsResponseDto" : {
+        "properties" : {
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "uids" ],
+        "type" : "object"
+      },
+      "FromHeaderDto" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "domain" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "raw" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "ImapServerConfigDto" : {
+        "properties" : {
+          "host" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "string", "null" ]
+          },
+          "port" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sslEnable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "port", "sslEnable" ],
+        "type" : "object"
+      },
+      "LoginHistoryEntry" : {
+        "properties" : {
+          "authType" : {
+            "type" : "string"
+          },
+          "clientInfo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ipAddress" : {
+            "type" : "string"
+          },
+          "provider" : {
+            "type" : [ "string", "null" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "authType", "clientInfo", "id", "ipAddress", "success", "timestamp" ],
+        "type" : "object"
+      },
+      "LoginHistoryGroupDto" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LoginHistoryEntry"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "entries", "key", "label" ],
+        "type" : "object"
+      },
+      "LoginHistoryResponseDto" : {
+        "properties" : {
+          "activeAccount" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LoginHistoryGroupDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "appUser" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LoginHistoryGroupDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "storageType" : {
+            "type" : "string"
+          },
+          "ttlDays" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "storageType", "ttlDays" ],
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "password" : {
+            "type" : [ "string", "null" ]
+          },
+          "serverId" : {
+            "type" : [ "string", "null" ]
+          },
+          "username" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LoginResponseDto" : {
+        "properties" : {
+          "accountId" : {
+            "type" : "string"
+          },
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountSessionDto"
+            },
+            "type" : "array"
+          },
+          "serverId" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountId", "accounts", "serverId", "success", "username" ],
+        "type" : "object"
+      },
+      "LogoutAccountResponseDto" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountSessionDto"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "activeAccountId" : {
+            "type" : [ "string", "null" ]
+          },
+          "remainingCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "remainingCount", "success" ],
+        "type" : "object"
+      },
+      "LogoutResponseDto" : {
+        "properties" : {
+          "logoutRedirectUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "success" ],
+        "type" : "object"
+      },
+      "MailDetailDto" : {
+        "properties" : {
+          "aiAnalysisSummary" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AiAnalysisSummaryDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "attachments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentDto"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "authResult" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/DomainAuthDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "bcc" : {
+            "type" : [ "string", "null" ]
+          },
+          "bimiLogoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "type" : [ "string", "null" ]
+          },
+          "flagged" : {
+            "type" : "boolean"
+          },
+          "folder" : {
+            "type" : [ "string", "null" ]
+          },
+          "from" : {
+            "type" : [ "string", "null" ]
+          },
+          "fromHeader" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/FromHeaderDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "hasOneClickUnsubscribe" : {
+            "type" : "boolean"
+          },
+          "htmlBody" : {
+            "type" : [ "string", "null" ]
+          },
+          "internalDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "isSpam" : {
+            "type" : "boolean"
+          },
+          "messageId" : {
+            "type" : [ "string", "null" ]
+          },
+          "rawAllHeaders" : {
+            "type" : [ "string", "null" ]
+          },
+          "receivedDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "references" : {
+            "type" : [ "string", "null" ]
+          },
+          "replyTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "enum" : [ "INBOX", "TRASH", "SENT", "DRAFTS", "JUNK", "ARCHIVE", "OTHER" ],
+            "type" : [ "string", "null" ]
+          },
+          "seen" : {
+            "type" : "boolean"
+          },
+          "sentDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "textBody" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "type" : [ "string", "null" ]
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flagged", "hasOneClickUnsubscribe", "isSpam", "seen", "uid" ],
+        "type" : "object"
+      },
+      "MailPageDto" : {
+        "properties" : {
+          "emails" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MailSummaryDto"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "folderTotalMessages" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "folderUnreadMessages" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "hasPrevious" : {
+            "type" : "boolean"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sortOrder" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortSupported" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "totalMessages" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "hasNext", "hasPrevious", "page", "size", "totalMessages", "totalPages" ],
+        "type" : "object"
+      },
+      "MailPageMetaDto" : {
+        "properties" : {
+          "folderRecentMessages" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "folderTotalMessages" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "folderUnreadMessages" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "hasPrevious" : {
+            "type" : "boolean"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sortOrder" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortSupported" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "totalMessages" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "folderTotalMessages", "hasNext", "hasPrevious", "page", "size", "totalMessages", "totalPages" ],
+        "type" : "object"
+      },
+      "MailSummaryDto" : {
+        "properties" : {
+          "aiAnalysisSummary" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AiAnalysisSummaryDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "authResult" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/DomainAuthDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "authStatus" : {
+            "type" : [ "string", "null" ]
+          },
+          "bcc" : {
+            "type" : [ "string", "null" ]
+          },
+          "bimiLogoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "cc" : {
+            "type" : [ "string", "null" ]
+          },
+          "dmarcDomain" : {
+            "type" : [ "string", "null" ]
+          },
+          "flagged" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "type" : [ "string", "null" ]
+          },
+          "fromCache" : {
+            "type" : "boolean"
+          },
+          "fromHeader" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/FromHeaderDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "hasAttachment" : {
+            "type" : "boolean"
+          },
+          "hasOneClickUnsubscribe" : {
+            "type" : "boolean"
+          },
+          "internalDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "receivedDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "replyTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "seen" : {
+            "type" : "boolean"
+          },
+          "sentDate" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortTargetFolder" : {
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "type" : [ "string", "null" ]
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "flagged", "fromCache", "hasAttachment", "hasOneClickUnsubscribe", "seen", "uid" ],
+        "type" : "object"
+      },
+      "MoveResultDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "destUids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "targetFolder" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "count", "destUids", "success" ],
+        "type" : "object"
+      },
+      "OAuthProviderInfoDto" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "role" ],
+        "type" : "object"
+      },
+      "QuotaDto" : {
+        "properties" : {
+          "limitKb" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "supported" : {
+            "type" : "boolean"
+          },
+          "usageKb" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "usagePercent" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "limitKb", "supported", "usageKb", "usagePercent" ],
+        "type" : "object"
+      },
+      "RenameFolderRequest" : {
+        "properties" : {
+          "newName" : {
+            "type" : [ "string", "null" ]
+          },
+          "oldName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RenameFolderResponseDto" : {
+        "properties" : {
+          "newName" : {
+            "type" : "string"
+          },
+          "oldName" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "updatedSortRulesCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "newName", "oldName", "success", "updatedSortRulesCount" ],
+        "type" : "object"
+      },
+      "SendMailRequest" : {
+        "properties" : {
+          "bcc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "cc" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "draftFolder" : {
+            "type" : [ "string", "null" ]
+          },
+          "draftUid" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "fromName" : {
+            "type" : [ "string", "null" ]
+          },
+          "htmlBody" : {
+            "type" : [ "string", "null" ]
+          },
+          "inReplyTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "references" : {
+            "type" : [ "string", "null" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "textBody" : {
+            "type" : [ "string", "null" ]
+          },
+          "to" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "bcc", "cc", "subject", "to" ],
+        "type" : "object"
+      },
+      "SendMailResultDto" : {
+        "properties" : {
+          "messageId" : {
+            "type" : [ "string", "null" ]
+          },
+          "savedToSent" : {
+            "type" : "boolean"
+          },
+          "sentFolder" : {
+            "type" : [ "string", "null" ]
+          },
+          "sentUid" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "warning" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "savedToSent", "success" ],
+        "type" : "object"
+      },
+      "SessionStatusResponseDto" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountSessionDto"
+            },
+            "type" : "array"
+          },
+          "activeAccountId" : {
+            "type" : [ "string", "null" ]
+          },
+          "aiAnalysisEnabled" : {
+            "type" : "boolean"
+          },
+          "appLoggedIn" : {
+            "type" : "boolean"
+          },
+          "appUser" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AppUserInfoDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "archiveFolderPatterns" : {
+            "type" : "string"
+          },
+          "dmarcSupportDate" : {
+            "type" : "string"
+          },
+          "folderPatterns" : {
+            "$ref" : "#/components/schemas/FolderPatternsDto"
+          },
+          "loggedIn" : {
+            "type" : "boolean"
+          },
+          "oauthProviders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OAuthProviderInfoDto"
+            },
+            "type" : "array"
+          },
+          "serverId" : {
+            "type" : [ "string", "null" ]
+          },
+          "servers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ImapServerConfigDto"
+            },
+            "type" : "array"
+          },
+          "username" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "accounts", "aiAnalysisEnabled", "appLoggedIn", "archiveFolderPatterns", "dmarcSupportDate", "folderPatterns", "loggedIn", "oauthProviders", "servers" ],
+        "type" : "object"
+      },
+      "SortRuleConditionDto" : {
+        "properties" : {
+          "caseSensitive" : {
+            "type" : "boolean"
+          },
+          "field" : {
+            "enum" : [ "FROM_DOMAIN", "FROM", "TO_OR_CC", "SUBJECT" ],
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "caseSensitive", "field", "value" ],
+        "type" : "object"
+      },
+      "SortRuleDto" : {
+        "properties" : {
+          "conditions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleConditionDto"
+            },
+            "type" : "array"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "targetFolder" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "conditions", "enabled", "id", "targetFolder" ],
+        "type" : "object"
+      },
+      "SortRuleImportResponse" : {
+        "properties" : {
+          "importedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxRules" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "importedCount", "maxRules", "rules" ],
+        "type" : "object"
+      },
+      "SortRuleListRequest" : {
+        "properties" : {
+          "rules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "rules" ],
+        "type" : "object"
+      },
+      "SortRuleListResponse" : {
+        "properties" : {
+          "maxRules" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "maxRules", "rules" ],
+        "type" : "object"
+      },
+      "SortRuleTestChunkRequest" : {
+        "properties" : {
+          "folder" : {
+            "type" : "string"
+          },
+          "rules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleDto"
+            },
+            "type" : "array"
+          },
+          "uids" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "folder", "rules", "uids" ],
+        "type" : "object"
+      },
+      "SortRuleTestChunkResponse" : {
+        "properties" : {
+          "cachedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fetchedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "processedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ruleHitCounts" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
+          "ruleSamples" : {
+            "additionalProperties" : {
+              "items" : {
+                "$ref" : "#/components/schemas/SortRuleTestSampleDto"
+              },
+              "type" : "array"
+            },
+            "type" : "object"
+          },
+          "unmatchedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unmatchedDomainCounts" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
+          "unmatchedSamples" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SortRuleTestSampleDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "cachedCount", "fetchedCount", "processedCount", "ruleHitCounts", "ruleSamples", "unmatchedCount", "unmatchedDomainCounts", "unmatchedSamples" ],
+        "type" : "object"
+      },
+      "SortRuleTestSampleDto" : {
+        "properties" : {
+          "from" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "uid" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "from", "subject", "uid" ],
+        "type" : "object"
+      },
+      "SwitchAccountRequest" : {
+        "properties" : {
+          "accountId" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SwitchAccountResponseDto" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountSessionDto"
+            },
+            "type" : "array"
+          },
+          "activeAccountId" : {
+            "type" : "string"
+          },
+          "serverId" : {
+            "type" : [ "string", "null" ]
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "username" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "accounts", "activeAccountId", "success" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "accountHeader" : {
+        "in" : "header",
+        "name" : "X-Account-Id",
+        "type" : "apiKey"
+      },
+      "sessionCookie" : {
+        "in" : "cookie",
+        "name" : "SESSION",
+        "type" : "apiKey"
+      }
+    }
+  },
+  "info" : {
+    "description" : "IMAP Mail Viewer REST API Specification",
+    "title" : "Mail Viewer API",
+    "version" : "0.0.1-SNAPSHOT"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/accounts/switch" : {
+      "post" : {
+        "operationId" : "switchAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SwitchAccountRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SwitchAccountResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/accounts/{accountId}" : {
+      "delete" : {
+        "operationId" : "logoutAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LogoutAccountResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/debug/info" : {
+      "get" : {
+        "operationId" : "getDebugInfo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DebugInfoResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Debug" ]
+      }
+    },
+    "/api/domain-info" : {
+      "get" : {
+        "operationId" : "getDomainInfo",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "domain",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomainInfoDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "DomainInfo" ]
+      }
+    },
+    "/api/folders" : {
+      "delete" : {
+        "operationId" : "deleteFolder",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeleteFolderResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      },
+      "get" : {
+        "operationId" : "getFolders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FolderDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      },
+      "post" : {
+        "operationId" : "createFolder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateFolderRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateFolderResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      }
+    },
+    "/api/folders/append-eml" : {
+      "post" : {
+        "operationId" : "appendEml",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppendEmlResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      }
+    },
+    "/api/folders/counts" : {
+      "get" : {
+        "operationId" : "getFolderCounts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FolderDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "フォルダー別通数・未読通数一覧の取得",
+        "tags" : [ "Folders" ]
+      }
+    },
+    "/api/folders/rename" : {
+      "post" : {
+        "operationId" : "renameFolder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameFolderRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RenameFolderResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      }
+    },
+    "/api/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/login-history" : {
+      "get" : {
+        "operationId" : "getLoginHistory",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginHistoryResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "LoginHistory" ]
+      }
+    },
+    "/api/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LogoutResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/messages" : {
+      "get" : {
+        "operationId" : "getEmails",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "default" : "3m",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "target",
+          "required" : false,
+          "schema" : {
+            "default" : "header",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "offset",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "arrival",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "condition",
+          "required" : false,
+          "schema" : {
+            "default" : "all",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "prefetch",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cacheOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailPageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/batch-delete" : {
+      "post" : {
+        "operationId" : "batchDeleteMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchDeleteResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/batch-dispatch" : {
+      "post" : {
+        "operationId" : "batchDispatchMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DispatchResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/batch-flagged" : {
+      "patch" : {
+        "operationId" : "batchFlagMessages_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flagged",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchFlaggedResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      },
+      "post" : {
+        "operationId" : "batchFlagMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "flagged",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchFlaggedResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/batch-move" : {
+      "post" : {
+        "operationId" : "batchMoveMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "targetFolder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MoveResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/batch-seen" : {
+      "patch" : {
+        "operationId" : "batchSeenMessages_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seen",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchSeenResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      },
+      "post" : {
+        "operationId" : "batchSeenMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seen",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchMessageRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchSeenResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/drafts" : {
+      "post" : {
+        "operationId" : "saveDraftMultipart",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendMailRequest"
+              }
+            },
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "files" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "payload" : {
+                    "$ref" : "#/components/schemas/SendMailRequest"
+                  }
+                },
+                "required" : [ "payload" ],
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DraftSaveResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "MailSend" ]
+      }
+    },
+    "/api/messages/send" : {
+      "post" : {
+        "operationId" : "sendMailMultipart",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SendMailRequest"
+              }
+            },
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "files" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "payload" : {
+                    "$ref" : "#/components/schemas/SendMailRequest"
+                  }
+                },
+                "required" : [ "payload" ],
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SendMailResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "MailSend" ]
+      }
+    },
+    "/api/messages/stream" : {
+      "get" : {
+        "operationId" : "streamEmails",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "chunkSize",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "default" : "3m",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "target",
+          "required" : false,
+          "schema" : {
+            "default" : "header",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "offset",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "arrival",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "condition",
+          "required" : false,
+          "schema" : {
+            "default" : "all",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "prefetch",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cacheOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "SSE ストリーム（meta / chunk / prefetch / done / error イベント）"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "メール一覧・検索結果の SSE ストリーミング取得",
+        "tags" : [ "Messages" ]
+      },
+      "post" : {
+        "operationId" : "streamEmails_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "chunkSize",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "default" : "3m",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "target",
+          "required" : false,
+          "schema" : {
+            "default" : "header",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "offset",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "arrival",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "condition",
+          "required" : false,
+          "schema" : {
+            "default" : "all",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "prefetch",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cacheOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "SSE ストリーム（meta / chunk / prefetch / done / error イベント）"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "メール一覧・検索結果の SSE ストリーミング取得",
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/uids" : {
+      "get" : {
+        "operationId" : "getFolderUids",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FolderUidsResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/{uid}" : {
+      "get" : {
+        "operationId" : "getEmailDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "uid",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/{uid}/ai-analysis" : {
+      "post" : {
+        "operationId" : "analyzeEmailWithAi",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "uid",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "refresh",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiMailAnalysisResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "AiAnalysis" ]
+      }
+    },
+    "/api/messages/{uid}/ai-analysis/prompt" : {
+      "get" : {
+        "operationId" : "getAiAnalysisPromptPreview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "uid",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiPromptPreviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "AiAnalysis" ]
+      }
+    },
+    "/api/messages/{uid}/attachments/{index}" : {
+      "get" : {
+        "operationId" : "downloadAttachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "uid",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "index",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "添付ファイルバイナリ"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "添付ファイルダウンロード",
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/messages/{uid}/eml" : {
+      "get" : {
+        "operationId" : "downloadEml",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "uid",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "folder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "message/rfc822" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "RFC 822 形式の EML ファイル"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "メール生データ (.eml) ダウンロード",
+        "tags" : [ "Messages" ]
+      }
+    },
+    "/api/oauth2/authorize/{providerId}" : {
+      "get" : {
+        "operationId" : "authorize",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "providerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "returnTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "OAuth" ]
+      }
+    },
+    "/api/oauth2/backchannel-logout/{providerId}" : {
+      "post" : {
+        "operationId" : "backChannelLogout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "providerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "*/*" : {
+              "schema" : {
+                "properties" : {
+                  "logout_token" : {
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            },
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "properties" : {
+                  "logout_token" : {
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "OAuth" ]
+      }
+    },
+    "/api/oauth2/callback/{providerId}" : {
+      "get" : {
+        "operationId" : "callback",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "providerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "error_description",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "OAuth" ]
+      }
+    },
+    "/api/quota" : {
+      "get" : {
+        "operationId" : "getQuota",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuotaDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Folders" ]
+      }
+    },
+    "/api/sort-rules" : {
+      "get" : {
+        "operationId" : "getSortRules",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SortRuleListResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "SortRules" ]
+      },
+      "put" : {
+        "operationId" : "saveSortRules",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SortRuleListRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SortRuleListResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "SortRules" ]
+      }
+    },
+    "/api/sort-rules/export-xml" : {
+      "get" : {
+        "operationId" : "exportXmlSortRules",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "振り分けルール XML ファイル"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "振り分けルールの XML エクスポート",
+        "tags" : [ "SortRules" ]
+      },
+      "post" : {
+        "operationId" : "exportXmlSortRulesFromBody",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SortRuleListRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "振り分けルール XML ファイル"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "summary" : "編集中の振り分けルールの XML エクスポート",
+        "tags" : [ "SortRules" ]
+      }
+    },
+    "/api/sort-rules/import-xml" : {
+      "post" : {
+        "operationId" : "importXmlSortRules",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SortRuleImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "SortRules" ]
+      }
+    },
+    "/api/sort-rules/test-chunk" : {
+      "post" : {
+        "operationId" : "testSortRulesChunk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SortRuleTestChunkRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SortRuleTestChunkResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "SortRules" ]
+      }
+    },
+    "/api/status" : {
+      "get" : {
+        "operationId" : "getStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionStatusResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "$ref" : "#/components/responses/ApiError"
+          }
+        },
+        "tags" : [ "Auth" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ],
+  "tags" : [ {
+    "description" : "メール AI 診断・プロンプトプレビュー",
+    "name" : "AiAnalysis"
+  }, {
+    "description" : "メール一覧・検索・詳細・添付・一括操作",
+    "name" : "Messages"
+  }, {
+    "description" : "RDAP ドメイン登録情報照会",
+    "name" : "DomainInfo"
+  }, {
+    "description" : "認証・セッション・マルチアカウント管理",
+    "name" : "Auth"
+  }, {
+    "description" : "ログイン履歴参照",
+    "name" : "LoginHistory"
+  }, {
+    "description" : "OAuth 2.0 / OIDC Full BFF・Back-Channel Logout",
+    "name" : "OAuth"
+  }, {
+    "description" : "自動振り分けルール管理・テスト・XML 入出力",
+    "name" : "SortRules"
+  }, {
+    "description" : "システム診断・デバッグ情報",
+    "name" : "Debug"
+  }, {
+    "description" : "フォルダー管理・通数・容量取得",
+    "name" : "Folders"
+  }, {
+    "description" : "メール送信・下書き保存",
+    "name" : "MailSend"
+  } ]
+}

@@ -13,7 +13,7 @@ variable "app_name" {
 variable "github_repo" {
   description = "GitHub repository in owner/repo format for OIDC trust policy"
   type        = string
-  default     = "mikuni2000/mail-viewer-public"
+  default     = "mikuni2000/mail-viewer"
 }
 
 variable "task_cpu" {

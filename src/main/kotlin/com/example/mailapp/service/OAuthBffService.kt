@@ -137,12 +137,12 @@ class OAuthBffService @Autowired constructor(
         }
     }
 
-    fun listPublicProviders(): List<Map<String, String>> =
+    fun listPublicProviders(): List<com.example.mailapp.dto.OAuthProviderInfoDto> =
         oauthProperties.enabledProviders().entries.map { (id, cfg) ->
-            mapOf(
-                "id" to id,
-                "displayName" to (cfg.displayName.takeIf { it.isNotBlank() } ?: id),
-                "role" to cfg.role
+            com.example.mailapp.dto.OAuthProviderInfoDto(
+                id = id,
+                displayName = cfg.displayName.takeIf { it.isNotBlank() } ?: id,
+                role = cfg.role
             )
         }
 
@@ -258,7 +258,7 @@ class OAuthBffService @Autowired constructor(
 
             var idClaims: Map<String, Any?> = emptyMap()
             if (idToken != null) {
-                idClaims = decodeJwtPayload(idToken)
+                idClaims = jwtVerifier.verifyIdTokenOrDecode(pending.providerId, cfg, idToken)
                 val claimNonce = idClaims["nonce"]?.toString()
                 val requestsOpenId = cfg.scopes.split(Regex("\\s+")).any { it.equals("openid", ignoreCase = true) }
                 if (claimNonce != null || requestsOpenId) {
@@ -651,8 +651,6 @@ class OAuthBffService @Autowired constructor(
     }
 
     private fun parseJsonMap(json: String): Map<String, Any?> = jwtVerifier.parseJsonMap(json)
-
-    private fun decodeJwtPayload(jwt: String): Map<String, Any?> = jwtVerifier.decodeJwtPayload(jwt)
 
     private fun randomBase64Url(numBytes: Int): String {
         val bytes = ByteArray(numBytes)

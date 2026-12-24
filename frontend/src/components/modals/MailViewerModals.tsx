@@ -1,11 +1,8 @@
-'use client';
-
 import React from 'react';
 import {
   DraftSaveResult,
   FolderInfo,
   formatFolderDisplayName,
-  MailDetail,
   NewMailNotice,
   OAuthProviderInfo,
   SendMailResult,
@@ -28,7 +25,6 @@ export interface MailViewerModalsProps {
   folders: FolderInfo[];
   currentFolder: string;
   currentUsername: string;
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
   moveModalState: { isOpen: boolean; uids: number[]; sourceFolder: string } | null;
   setMoveModalState: (
@@ -107,7 +103,6 @@ export function MailViewerModals({
   folders,
   currentFolder,
   currentUsername,
-  authFetch,
   moveModalState,
   setMoveModalState,
   handleMoveEmails,
@@ -180,7 +175,6 @@ export function MailViewerModals({
       <SortRuleModal
         isOpen={isSortRuleModalOpen}
         folders={folders}
-        authFetch={authFetch}
         currentFolder={currentFolder}
         currentFolderDisplayName={formatFolderDisplayName(
           currentFolder,
@@ -282,7 +276,6 @@ export function MailViewerModals({
         variant={variant}
         initialData={composeInitialData}
         fromAddress={currentUsername}
-        authFetch={authFetch}
         onClose={closeCompose}
         onSent={handleMailSent}
         onDraftSaved={handleDraftSaved}

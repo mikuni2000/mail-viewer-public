@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { FolderInfo, FolderRole, SortRule } from '../../types/mail';
 import { FolderIcon } from '../common/FolderIcon';

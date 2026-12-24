@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ComposeMode,
@@ -11,7 +9,7 @@ import {
   ComposeInitialData,
   isValidEmailInput,
 } from '../../utils/composeHelpers';
-import { saveDraftApi, sendMailApi } from '../../utils/mailApi';
+import { saveDraft, sendMail } from '../../api/mailService';
 import { PaperclipIcon, SendIcon } from '../common/MailIcons';
 import { useModalWheelLock } from '../common/Modal';
 
@@ -20,7 +18,6 @@ export interface ComposeModalProps {
   variant: 'pc' | 'mobile';
   initialData: ComposeInitialData | null;
   fromAddress: string;
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   onClose: () => void;
   onSent: (result: SendMailResult) => void;
   onDraftSaved: (result: DraftSaveResult) => void;
@@ -149,7 +146,6 @@ export function ComposeModal({
   variant,
   initialData,
   fromAddress,
-  authFetch,
   onClose,
   onSent,
   onDraftSaved,
@@ -268,7 +264,7 @@ export function ComposeModal({
 
     setSending(true);
     try {
-      const result = await sendMailApi(authFetch, buildPayload(), files);
+      const result = await sendMail(buildPayload(), files);
       setIsDirty(false);
       onSent(result);
     } catch (e: unknown) {
@@ -288,7 +284,7 @@ export function ComposeModal({
 
     setSavingDraft(true);
     try {
-      const result = await saveDraftApi(authFetch, buildPayload(), files);
+      const result = await saveDraft(buildPayload(), files);
       if (result.uid != null) {
         setDraftUid(result.uid);
       }

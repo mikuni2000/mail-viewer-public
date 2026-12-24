@@ -1,6 +1,7 @@
 package com.example.mailapp.controller
 
 import com.example.mailapp.service.OAuthBffService
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import org.springframework.http.HttpHeaders
@@ -20,6 +21,7 @@ import java.net.URI
  */
 @RestController
 @RequestMapping("/api/oauth2")
+@Tag(name = "OAuth", description = "OAuth 2.0 / OIDC Full BFF・Back-Channel Logout")
 class OAuthController(
     private val oauthBffService: OAuthBffService
 ) {

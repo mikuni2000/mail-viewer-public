@@ -1,12 +1,10 @@
-'use client';
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  FolderInfo,
-  NewMailNotice,
-  QuotaInfo,
-} from '../types/mail';
-import { evaluateInitialNewMailFromRecent } from '../utils/mailApi';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FolderInfo, NewMailNotice } from '../types/mail';
+import { folderApi } from '../api/mailService';
+import { apiErrorMessage } from '../api/client';
+import { folderCountsQuery, quotaQuery, queryKeys } from '../api/queries';
+import { evaluateInitialNewMailFromRecent } from '../utils/newMailNotice';
 import {
   getDesktopNotificationEnabled,
   isDesktopNotificationSupported,
@@ -18,12 +16,12 @@ import {
 export interface UseNewMailPollingOptions {
   isMobile: boolean;
   isLoggedIn: boolean;
+  activeAccountId: string;
   currentFolder: string;
   folders: FolderInfo[];
   setFolders: React.Dispatch<React.SetStateAction<FolderInfo[]>>;
   setFoldersLoading: React.Dispatch<React.SetStateAction<boolean>>;
   foldersLoadingRef: React.MutableRefObject<boolean>;
-  authFetch: (input: RequestInfo | URL, init?: RequestInit, label?: string) => Promise<Response>;
   showToast: (message: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   flushPendingMoveAndDispatch: () => Promise<void>;
   onFolderChange: (newFolder: string) => void;
@@ -37,12 +35,12 @@ export interface UseNewMailPollingOptions {
 export function useNewMailPolling({
   isMobile,
   isLoggedIn,
+  activeAccountId,
   currentFolder,
   folders,
   setFolders,
   setFoldersLoading,
   foldersLoadingRef,
-  authFetch,
   showToast,
   flushPendingMoveAndDispatch,
   onFolderChange,
@@ -51,7 +49,13 @@ export function useNewMailPolling({
   const [newMailNotice, setNewMailNotice] = useState<NewMailNotice | null>(null);
   const [newMailFolders, setNewMailFolders] = useState<string[]>([]);
   const [lastPolledAt, setLastPolledAt] = useState<Date | null>(null);
-  const [quota, setQuota] = useState<QuotaInfo | null>(null);
+  const queryClient = useQueryClient();
+  // 容量情報は取得失敗（非対応サーバー等）時はサイレントに無視し、null として扱う
+  const { data: quotaData } = useQuery({
+    ...quotaQuery(activeAccountId),
+    enabled: isLoggedIn,
+  });
+  const quota = quotaData ?? null;
   const [desktopNotificationEnabled, setDesktopNotificationEnabledState] = useState<boolean>(false);
   const desktopNotificationEnabledRef = useRef<boolean>(false);
   desktopNotificationEnabledRef.current = desktopNotificationEnabled;
@@ -121,17 +125,7 @@ export function useNewMailPolling({
         await Promise.allSettled(Array.from(inFlightMovePromisesRef.current));
       }
 
-      const res = await authFetch('/api/folders/counts', undefined, statusLabel);
-      if (!res.ok) {
-        return;
-      }
-
-      const countsData: unknown = await res.json();
-      if (!Array.isArray(countsData)) {
-        return;
-      }
-
-      const validCounts = countsData as FolderInfo[];
+      const validCounts = await queryClient.fetchQuery(folderCountsQuery(statusLabel));
       lastPollAtRef.current = Date.now();
       setLastPolledAt(new Date());
 
@@ -269,22 +263,14 @@ export function useNewMailPolling({
     showToast('デスクトップ通知を有効にしました（別タブ・他アプリ作業中に新着をお知らせします）', 'success');
   }, [showToast]);
 
-  async function loadQuota() {
-    try {
-      const res = await authFetch('/api/quota');
-      if (res.ok) {
-        const data: QuotaInfo = await res.json();
-        setQuota(data);
-      }
-    } catch {
-      // 容量取得失敗時はサイレントに無視（非対応サーバー等）
-    }
+  function loadQuota() {
+    return queryClient.invalidateQueries({ queryKey: queryKeys.quotaAll });
   }
 
   async function loadFolders() {
     foldersLoadingRef.current = true;
     setFoldersLoading(true);
-    loadQuota();
+    void loadQuota();
     try {
       await loadFolderCounts(true);
     } catch (e) {
@@ -296,35 +282,25 @@ export function useNewMailPolling({
   }
 
   async function handleCreateFolder(name: string): Promise<{ success: boolean; error?: string }> {
-    const res = await authFetch('/api/folders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
+    const { data, error, response } = await folderApi.create(name);
+    if (response.ok && data?.success) {
       await loadFolders();
       await loadFolderCounts();
       callbacksRef.current.onFolderChange(name);
       return { success: true };
     }
-    return { success: false, error: data.error || 'フォルダーの作成に失敗しました' };
+    return { success: false, error: apiErrorMessage(error ?? data, 'フォルダーの作成に失敗しました') };
   }
 
   async function handleRenameFolder(newName: string): Promise<{ success: boolean; error?: string }> {
-    const res = await authFetch('/api/folders/rename', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ oldName: currentFolder, newName }),
-    });
-    const data = await res.json();
-    if (res.ok && data.success) {
+    const { data, error, response } = await folderApi.rename(currentFolder, newName);
+    if (response.ok && data?.success) {
       await loadFolders();
       await loadFolderCounts();
       callbacksRef.current.onFolderChange(newName);
       return { success: true };
     }
-    return { success: false, error: data.error || 'フォルダー名の変更に失敗しました' };
+    return { success: false, error: apiErrorMessage(error ?? data, 'フォルダー名の変更に失敗しました') };
   }
 
   async function handleDeleteFolder() {
@@ -338,19 +314,16 @@ export function useNewMailPolling({
       return;
     }
     try {
-      const res = await authFetch(`/api/folders?folder=${encodeURIComponent(currentFolder)}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { data, error, response } = await folderApi.remove(currentFolder);
+      if (response.ok && data?.success) {
         callbacksRef.current.onFolderChange('INBOX');
         await loadFolders();
         await loadFolderCounts();
       } else {
-        alert(data.error || 'フォルダーの削除に失敗しました');
+        alert(apiErrorMessage(error ?? data, 'フォルダーの削除に失敗しました'));
       }
-    } catch (err: any) {
-      alert('通信エラーが発生しました: ' + (err.message || err));
+    } catch (err: unknown) {
+      alert('通信エラーが発生しました: ' + (err instanceof Error ? err.message : err));
     }
   }
 
@@ -371,23 +344,16 @@ export function useNewMailPolling({
 
     showToast(`「${file.name}」をアップロード中...`, 'info');
     try {
-      const formData = new FormData();
-      formData.append('folder', folder);
-      formData.append('file', file);
-      const res = await authFetch('/api/folders/append-eml', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { data, error, response } = await folderApi.appendEml(folder, file);
+      if (response.ok && data?.success) {
         showToast(`「${file.name}」をフォルダーへ追加しました`, 'success');
         await loadFolderCounts();
         callbacksRef.current.onLoadFolderFirstPage(folder);
       } else {
-        showToast(data.error || 'EMLファイルのアップロードに失敗しました', 'error');
+        showToast(apiErrorMessage(error ?? data, 'EMLファイルのアップロードに失敗しました'), 'error');
       }
-    } catch (err: any) {
-      showToast('通信エラーが発生しました: ' + (err?.message || err), 'error');
+    } catch (err: unknown) {
+      showToast('通信エラーが発生しました: ' + (err instanceof Error ? err.message : err), 'error');
     }
   }
 

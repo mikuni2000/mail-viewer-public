@@ -1,62 +1,24 @@
-'use client';
-
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Modal, ModalCloseButton } from '../common/Modal';
-import { trackedFetch } from '../../utils/networkActivity';
+import { debugInfoQuery } from '../../api/queries';
 
 export interface AboutModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-interface DebugSection {
-  id?: string;
-  title: string;
-  entries: Record<string, unknown>;
-}
-
-interface ServerDebugInfo {
-  sections?: DebugSection[];
-  env?: Record<string, string>;
-}
-
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
   const [copied, setCopied] = useState(false);
-  const [serverInfo, setServerInfo] = useState<ServerDebugInfo | null>(null);
-  const [serverError, setServerError] = useState<string>('');
-  const [loadingServer, setLoadingServer] = useState(false);
+  const {
+    data: serverInfo = null,
+    isFetching: loadingServer,
+    error: queryError,
+  } = useQuery({ ...debugInfoQuery(), enabled: isOpen });
+  const serverError = queryError ? (queryError instanceof Error ? queryError.message : String(queryError)) : '';
 
   useEffect(() => {
-    if (!isOpen) return;
-    setCopied(false);
-    setServerError('');
-    setLoadingServer(true);
-
-    let active = true;
-    trackedFetch('/api/debug/info')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data: ServerDebugInfo) => {
-        if (active) {
-          setServerInfo(data);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setServerError(err instanceof Error ? err.message : String(err));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingServer(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    if (isOpen) setCopied(false);
   }, [isOpen]);
 
   const fullExport = serverInfo?.sections
@@ -206,8 +168,8 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             </div>
           )}
           {renderSection('フロントエンド ビルド情報', {
-            バージョン: process.env.NEXT_PUBLIC_APP_VERSION || '不明',
-            ビルド日時: process.env.NEXT_PUBLIC_BUILD_TIME || '不明',
+            バージョン: import.meta.env.VITE_APP_VERSION || '不明',
+            ビルド日時: import.meta.env.VITE_BUILD_TIME || '不明',
           })}
           {serverInfo?.sections
             ? serverInfo.sections.map((section) => (

@@ -1,9 +1,7 @@
-'use client';
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SortRule, SortRuleTestSample } from '../types/mail';
 import { getRegistrableDomain } from '../utils/domainUtils';
-import { fetchFolderUidsApi, testSortRulesChunkApi } from '../utils/mailApi';
+import { fetchFolderUids, testSortRulesChunk } from '../api/mailService';
 
 const TEST_CHUNK_SIZE = 100;
 const MAX_SAMPLES_PER_BUCKET = 5;
@@ -20,7 +18,6 @@ export type SortRuleTestPhase =
 export interface UseSortRuleTestOptions {
   isOpen: boolean;
   folder?: string;
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }
 
 function mergeDomainCountMap(
@@ -37,7 +34,7 @@ function mergeDomainCountMap(
   return next;
 }
 
-export function useSortRuleTest({ isOpen, folder, authFetch }: UseSortRuleTestOptions) {
+export function useSortRuleTest({ isOpen, folder }: UseSortRuleTestOptions) {
   const [phase, setPhase] = useState<SortRuleTestPhase>('idle');
   const [totalUids, setTotalUids] = useState<number>(0);
   const [processedCount, setProcessedCount] = useState<number>(0);
@@ -113,7 +110,7 @@ export function useSortRuleTest({ isOpen, folder, authFetch }: UseSortRuleTestOp
       setRulesDirtySinceTest(false);
 
       try {
-        const uids = await fetchFolderUidsApi(authFetch, folder, controller.signal);
+        const uids = await fetchFolderUids(folder, controller.signal);
         if (isStale()) return;
 
         setTotalUids(uids.length);
@@ -127,8 +124,7 @@ export function useSortRuleTest({ isOpen, folder, authFetch }: UseSortRuleTestOp
         for (let i = 0; i < uids.length; i += TEST_CHUNK_SIZE) {
           if (isStale()) return;
           const chunk = uids.slice(i, i + TEST_CHUNK_SIZE);
-          const res = await testSortRulesChunkApi(
-            authFetch,
+          const res = await testSortRulesChunk(
             folder,
             chunk,
             targetRules,
@@ -183,7 +179,7 @@ export function useSortRuleTest({ isOpen, folder, authFetch }: UseSortRuleTestOp
         setPhase('error');
       }
     },
-    [authFetch, folder]
+    [folder]
   );
 
   const sortedDomains = useMemo(() => {

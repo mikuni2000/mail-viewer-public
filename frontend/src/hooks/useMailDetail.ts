@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   FolderInfo,
@@ -11,11 +9,13 @@ import {
   getFolderQueryString,
 } from '../types/mail';
 import { getFetchErrorMessage } from '../utils/networkActivity';
+import { queryClient } from '../api/queryClient';
+import { mailDetailQuery } from '../api/queries';
+import { detailCache } from '../api/detailCache';
 
 // 削除・移動後に自動選択された次メールの本文取得ディレイ時間（ミリ秒）
 // デバウンス時間より長くすることで、連打中に中間メールのIMAP詳細取得が割り込むのを防ぐ
 const AUTO_DETAIL_FETCH_DELAY_MS = 900;
-const MAX_DETAIL_CACHE_SIZE = 50;
 
 export interface UseMailDetailOptions {
   singlePaneActive: boolean;
@@ -25,7 +25,6 @@ export interface UseMailDetailOptions {
   emailsRef: React.MutableRefObject<MailSummary[]>;
   setEmails: React.Dispatch<React.SetStateAction<MailSummary[]>>;
   prefetchedEmailsRef: React.MutableRefObject<MailSummary[]>;
-  authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   setCheckedUids: React.Dispatch<React.SetStateAction<Set<number>>>;
   setContextMenuPos: React.Dispatch<React.SetStateAction<{ x: number; y: number } | null>>;
   inFlightMovePromisesRef: React.MutableRefObject<Set<Promise<unknown>>>;
@@ -39,7 +38,6 @@ export function useMailDetail({
   emailsRef,
   setEmails,
   prefetchedEmailsRef,
-  authFetch,
   setCheckedUids,
   setContextMenuPos,
   inFlightMovePromisesRef,
@@ -59,24 +57,10 @@ export function useMailDetail({
   const activeUidRef = useRef<number | null>(null);
   const selectedUidRef = useRef<number | null>(null);
   const detailFetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mailDetailCacheRef = useRef<Map<number, MailDetail>>(new Map());
 
   useEffect(() => {
     selectedUidRef.current = selectedUid;
   }, [selectedUid]);
-
-  const cacheMailDetail = useCallback((uid: number, data: MailDetail) => {
-    const cache = mailDetailCacheRef.current;
-    if (cache.has(uid)) {
-      cache.delete(uid);
-    } else if (cache.size >= MAX_DETAIL_CACHE_SIZE) {
-      const oldestKey = cache.keys().next().value;
-      if (oldestKey !== undefined) {
-        cache.delete(oldestKey);
-      }
-    }
-    cache.set(uid, data);
-  }, []);
 
   const clearDetailFetchTimer = useCallback(() => {
     if (detailFetchTimerRef.current) {
@@ -86,14 +70,11 @@ export function useMailDetail({
   }, []);
 
   const clearDetailCache = useCallback(() => {
-    mailDetailCacheRef.current.clear();
+    detailCache.clear();
   }, []);
 
   const updateCachedDetailAiSummary = useCallback((uid: number, summary: AiAnalysisSummary) => {
-    const cachedDetail = mailDetailCacheRef.current.get(uid);
-    if (cachedDetail) {
-      mailDetailCacheRef.current.set(uid, { ...cachedDetail, aiAnalysisSummary: summary });
-    }
+    detailCache.patch(uid, { aiAnalysisSummary: summary });
   }, []);
 
   const clearSelectionState = useCallback(() => {
@@ -108,17 +89,8 @@ export function useMailDetail({
     setShowRawHeaders(false);
 
     try {
-      const res = await authFetch(`/api/messages/${uid}?folder=${encodeURIComponent(folder)}`);
+      const data = await queryClient.fetchQuery({ ...mailDetailQuery(folder, uid), staleTime: 0 });
       if (activeUidRef.current !== uid) return;
-      if (!res.ok) {
-        const err = await res.json();
-        setDetailError(err.error || 'メール詳細の取得に失敗しました');
-        return;
-      }
-      const data: MailDetail = await res.json();
-      if (activeUidRef.current !== uid) return;
-      data.seen = true;
-      cacheMailDetail(uid, data);
       setDetail(data);
     } catch (err) {
       if (activeUidRef.current === uid) {
@@ -179,12 +151,12 @@ export function useMailDetail({
       detailScrollRef.current.scrollTop = 0;
     }
 
-    const cached = mailDetailCacheRef.current.get(uid);
+    const cached = detailCache.get(folder, uid);
     if (cached) {
-      cacheMailDetail(uid, cached);
       markEmailSeenOptimistically(uid, folder);
-      cached.seen = true;
-      setDetail(cached);
+      const seenDetail = cached.seen ? cached : { ...cached, seen: true };
+      detailCache.patch(uid, { seen: true });
+      setDetail(seenDetail);
       setDetailLoading(false);
       return;
     }
@@ -220,6 +192,7 @@ export function useMailDetail({
         fromHeader: summary.fromHeader || null,
         isSpam: folderRole === 'JUNK' || isSpamFolder(folder, folderRole),
         role: folderRole,
+        hasOneClickUnsubscribe: summary.hasOneClickUnsubscribe,
       });
     } else {
       setDetail(null);
@@ -275,7 +248,6 @@ export function useMailDetail({
     currentFormat,
     detailScrollRef,
     selectedUidRef,
-    mailDetailCacheRef,
     clearDetailFetchTimer,
     clearDetailCache,
     updateCachedDetailAiSummary,

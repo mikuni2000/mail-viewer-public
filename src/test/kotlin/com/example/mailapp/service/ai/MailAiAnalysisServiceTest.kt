@@ -1,6 +1,7 @@
 package com.example.mailapp.service.ai
 
-import com.example.mailapp.client.MailClient
+import com.example.mailapp.client.MailCredentials
+import com.example.mailapp.client.MailMessageDetailClient
 import com.example.mailapp.config.AiProperties
 import com.example.mailapp.dto.AuthStatusDto
 import com.example.mailapp.dto.DomainAuthDto
@@ -27,7 +28,7 @@ class MailAiAnalysisServiceTest {
     fun `buildAnalysisInput extracts folded headers, links and tracking pixel`() {
         val props = AiProperties()
         val cache = InMemoryAiAnalysisCacheService(Duration.ofDays(1))
-        val mailClient = Mockito.mock(MailClient::class.java)
+        val mailClient = Mockito.mock(MailMessageDetailClient::class.java)
         val service = MailAiAnalysisService(props, emptyList(), mailClient, cache)
 
         val rawHeaders = """
@@ -104,7 +105,7 @@ class MailAiAnalysisServiceTest {
             model = "gemini-2.5-flash"
         }
         val cache = InMemoryAiAnalysisCacheService(Duration.ofDays(1))
-        val mailClient = Mockito.mock(MailClient::class.java)
+        val mailClient = Mockito.mock(MailMessageDetailClient::class.java)
         val auth = AuthenticatedAccount(
             UserAccountSession("default:user@example.org", "default", "user@example.org", "enc", 0L),
             "pass"
@@ -134,8 +135,13 @@ class MailAiAnalysisServiceTest {
             isSpam = false,
             role = null
         )
-        Mockito.`when`(mailClient.fetchMailDetailByUid("user@example.org", "pass", "INBOX", 100L))
-            .thenReturn(detail)
+        Mockito.`when`(
+            mailClient.fetchMailDetailByUid(
+                MailCredentials.defaultServer("user@example.org", "pass"),
+                "INBOX",
+                100L
+            )
+        ).thenReturn(detail)
 
         val callCount = AtomicInteger(0)
         val fakeProvider = object : AiMailAnalysisProvider {
@@ -185,7 +191,7 @@ class MailAiAnalysisServiceTest {
     fun `disabled provider returns false and throws 503`() {
         val props = AiProperties().apply { provider = "none" }
         val cache = InMemoryAiAnalysisCacheService(Duration.ofDays(1))
-        val mailClient = Mockito.mock(MailClient::class.java)
+        val mailClient = Mockito.mock(MailMessageDetailClient::class.java)
         val service = MailAiAnalysisService(props, emptyList(), mailClient, cache)
 
         assertFalse(service.isEnabled())

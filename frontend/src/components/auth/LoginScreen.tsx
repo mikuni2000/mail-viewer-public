@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { AppUserInfo, OAuthProviderInfo } from '../../types/mail';
 

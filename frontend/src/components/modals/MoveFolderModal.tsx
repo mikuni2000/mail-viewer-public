@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FolderInfo, formatFolderDisplayName, isSentOrDraftsFolder } from '../../types/mail';
 import { FolderIcon } from '../common/FolderIcon';

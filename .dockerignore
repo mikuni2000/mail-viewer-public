@@ -13,8 +13,8 @@ build/
 
 # Frontend
 frontend/node_modules/
-frontend/.next/
-frontend/out/
+frontend/dist/
+frontend/coverage/
 
 # Logs and Temp
 *.log

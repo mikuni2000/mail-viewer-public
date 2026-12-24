@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useRef, useState } from 'react';
 import { ComposeMode, MailDetail } from '../../types/mail';
 import { useMenuDismiss } from '../../hooks/useMenuDismiss';

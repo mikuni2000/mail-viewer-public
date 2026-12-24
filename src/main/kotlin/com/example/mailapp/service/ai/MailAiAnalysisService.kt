@@ -1,7 +1,7 @@
 package com.example.mailapp.service.ai
 
-import com.example.mailapp.client.MailClient
-import com.example.mailapp.client.fetchMailDetailByUid
+import com.example.mailapp.client.MailMessageDetailClient
+import com.example.mailapp.client.toCredentials
 import com.example.mailapp.config.AiProperties
 import com.example.mailapp.dto.AiMailAnalysisResponse
 import com.example.mailapp.dto.AiPromptPreviewDto
@@ -21,7 +21,7 @@ import java.time.Instant
 class MailAiAnalysisService @Autowired constructor(
     private val aiProperties: AiProperties,
     private val providers: List<AiMailAnalysisProvider>,
-    private val mailService: MailClient,
+    private val mailDetailClient: MailMessageDetailClient,
     private val cacheService: AiAnalysisCacheService
 ) {
 
@@ -62,7 +62,7 @@ class MailAiAnalysisService @Autowired constructor(
             }
         }
 
-        val detail = mailService.fetchMailDetailByUid(auth, folder, uid)
+        val detail = mailDetailClient.fetchMailDetailByUid(auth.toCredentials(), folder, uid)
             ?: throw NoSuchElementException("フォルダー [$folder] 内に UID $uid のメールが見つかりません")
 
         val input = buildAnalysisInput(detail)
@@ -102,7 +102,7 @@ class MailAiAnalysisService @Autowired constructor(
         folder: String,
         uid: Long
     ): AiPromptPreviewDto {
-        val detail = mailService.fetchMailDetailByUid(auth, folder, uid)
+        val detail = mailDetailClient.fetchMailDetailByUid(auth.toCredentials(), folder, uid)
             ?: throw NoSuchElementException("フォルダー [$folder] 内に UID $uid のメールが見つかりません")
         val input = buildAnalysisInput(detail)
         return AiPromptPreviewDto(

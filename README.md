@@ -1,6 +1,6 @@
 # Mail Viewer (IMAP Web Mail Client)
 
-Next.js と Spring Boot（Kotlin 2.4.21 / JVM 25 Virtual Threads）で構築された、セキュリティ重視のモダンな IMAP Web メールビューアです。
+Vite + React 18（TypeScript / TanStack Query / OpenAPI 型生成）と Spring Boot（Kotlin 2.4.21 / JVM 25 Virtual Threads / Spring Security）で構築された、セキュリティ重視のモダンな IMAP Web メールビューアです。
 
 ---
 
@@ -10,12 +10,14 @@ Next.js と Spring Boot（Kotlin 2.4.21 / JVM 25 Virtual Threads）で構築さ�
   - 受信サーバーの検証ヘッダー（`Authentication-Results`）を解析し、SPF / DKIM / DMARC / BIMI の認証結果を一覧および詳細画面で直感的にバッジ表示。
   - DMARC 導入前の過去メールに対する誤警告防止ルール（境界日付による柔軟な判定）。
 - 🛡️ **堅牢なセキュリティ＆フィッシング対策**:
+  - Spring Security（`SecurityFilterChain`）による `/api/**` の Deny-by-Default 認可、セキュリティヘッダー・CORS・Origin 検証の一元化、`NimbusJwtDecoder` による OIDC JWT 検証。
   - `jsoup` による HTML メールの厳格なサニタイズ（XSS・トラッキング防止）。
-  - メール本文中の外部リンクに対する確認ダイアログ ＆ RDAP / WHOIS 照会による新規取得ドメイン（180日未満）フィッシング警告。
+  - メール本文中の外部リンクに対する確認ダイアログ ＆ RDAP / WHOIS 照会による新規取得ドメイン（30日以内）フィッシング警告。
 - ⚡ **高速・軽量なアーキテクチャ**:
   - **Java 25 仮想スレッド (Virtual Threads / JEP 491)** による高並行・低オーバーヘッドな IMAP 通信。
   - 完全ステートレスなオンデマンド IMAP 接続（リクエスト毎に接続・即時クローズ）＆同一接続での次ページ先回りキャッシュ（Prefetch）。
   - インメモリ / Redis ハイブリッドキャッシュ（ヘッダー構造化メタデータ・ソートインデックス・ドメイン登録日照会）。
+  - **OpenAPI 3.1 スキーマ駆動開発**: `springdoc-openapi` から `frontend/openapi.json` を自動生成し、`openapi-typescript` + `openapi-fetch` + TanStack Query で型安全なフロントエンド通信を実現。
 - ✉️ **メール送信・返信・下書き保存 (SMTPS 465 SSL)**:
   - 新規作成、返信、全員に返信、転送、および添付ファイル付きメールの送信に対応。
   - IMAP `Drafts` フォルダーへの下書き保存・再編集、送信後の `Sent` フォルダーへの自動保存（`APPEND`）をサポート。
@@ -31,13 +33,13 @@ Next.js と Spring Boot（Kotlin 2.4.21 / JVM 25 Virtual Threads）で構築さ�
   - 特殊フォルダー（送信済み・下書き・ごみ箱・迷惑メール）は **RFC 6154 SPECIAL-USE 属性** により安全かつ厳格に自動識別（アーカイブフォルダーのみ名前パターン指定可）。
 
 > [!NOTE]
-> **開発・運用補助（デバッグ用途寄り）の機能について**: UI 上に含まれる「通信ログ」「IMAPメールについて（`/api/debug/info`）」「EMLアップロード（`/api/folders/append-eml`）」は、動作確認・障害切り分け・環境診断を主目的とした補助機能です。詳細は [UI・画面仕様書 4.14](./docs/UI_SPECIFICATION.md#414-開発運用補助デバッグ用途寄りの機能) を参照してください。
+> **開発・運用補助（デバッグ用途寄り）の機能について**: UI 上に含まれる「通信ログ」「IMAPメールについて（`/api/debug/info`、要ログイン認証）」「EMLアップロード（`/api/folders/append-eml`）」は、動作確認・障害切り分け・環境診断を主目的とした補助機能です。詳細は [UI・画面仕様書 4.14](./docs/UI_SPECIFICATION.md#414-開発運用補助デバッグ用途寄りの機能) を参照してください。
 
 ---
 
 ## 🏗️ システムアーキテクチャ
 
-Next.js の静的エクスポート（SSG）成果物を Spring Boot（ポート `8080`）が直接ホスト・配信する**単一コンテナ・単一プロセス構成**です。
+Vite MPA ビルドで生成した静的アセット（`/` と `/mobile/`）を Spring Boot（ポート `8080`）が直接ホスト・配信する**単一コンテナ・単一プロセス構成**です。
 
 ```mermaid
 flowchart TD
@@ -45,10 +47,11 @@ flowchart TD
 
     subgraph App["Spring Boot Application (Port 8080)"]
         direction TB
-        Web["Embedded WebServer (Next.js SSG)"]
-        Ctrl["REST Controllers (/api/*)"]
+        Web["Embedded WebServer (Vite MPA Static Assets)"]
+        Sec["Spring Security (Deny-by-Default / Headers / CORS / Origin)"]
+        Ctrl["Feature REST Controllers (/api/*)"]
         Svc["Mail & Auth Services (Stateless / Java 25 Virtual Threads)"]
-        Ctrl --> Svc
+        Sec --> Ctrl --> Svc
     end
 
     subgraph External["External Services"]
@@ -59,8 +62,8 @@ flowchart TD
         OIDC["OIDC IdP (Google / Keycloak)"]
     end
 
-    Client -->|"HTTP (SPA)"| Web
-    Client -->|"HTTP (REST API / SSE)"| Ctrl
+    Client -->|"HTTP (MPA)"| Web
+    Client -->|"HTTP (REST API / SSE)"| Sec
     Client -->|"OIDC Login Redirect"| OIDC
     Svc -->|"IMAPS 993"| IMAP
     Svc -->|"SMTPS 465"| SMTP
@@ -74,15 +77,15 @@ flowchart TD
 
 ### 動作要件
 - **Java**: OpenJDK 25 LTS
-- **Gradle**: 9.1（Gradle Wrapper `./gradlew` 同梱）
-- **Node.js**: v18 以上（フロントエンドを再ビルドする場合のみ）
+- **Gradle**: 9.9.4
+- **Node.js**: v22 以上（フロントエンドを再ビルド・テストする場合）
 
 ### ローカルでの起動方法
 
 ```bash
 # 1. リポジトリのクローン
-git clone https://github.com/mikuni2000/mail-viewer-public.git
-cd mail-viewer-public
+git clone https://github.com/mikuni2000/mail-viewer.git
+cd mail-viewer
 
 # 2. ローカル設定ファイルの作成（必要に応じて .env.local を編集）
 cp .env.local.example .env.local
@@ -94,7 +97,27 @@ cp .env.local.example .env.local
 # ./run.sh --keycloak --build
 
 # （または Gradle から直接起動する場合）
-# IMAP_HOST=imap.example.com ./gradlew bootRun
+# IMAP_HOST=imap.example.com gradle bootRun
+```
+
+### テスト・OpenAPI 型生成
+
+```bash
+# バックエンド単体・結合テスト
+gradle test
+
+# OpenAPI 仕様書 (frontend/openapi.json) の再生成
+gradle generateOpenApiSpec
+
+# フロントエンド型生成・Lint・ユニットテスト・ビルド
+cd frontend
+npm run generate:api
+npm run lint
+npm test
+npm run build
+
+# Playwright E2E スモークテスト（起動中のサーバーに対して実行）
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 ```
 
 起動後、ブラウザで以下にアクセスします：
@@ -181,41 +204,3 @@ docker run -d -p 8080:8080 \
 ## 📄 ライセンス
 
 本プロジェクトは個人・商用利用を問わず、学習・改善のための参照用として公開されています。
-
----
-
-## 🧭 評価・設計上のトレードオフ
-
-本プロジェクトは個人利用・メール閲覧中心の用途に特化して設計しています。メールクライアントおよびシステム構成それぞれの観点における強みと割り切り（課題）は以下のとおりです。
-
-### メールクライアントとしての評価
-
-**強み**
-- **多層的なフィッシング・なりすまし対策**: SPF / DKIM / DMARC / BIMI の可視化（過去メールの誤警告抑止ルール含む）、`jsoup` と iframe 隔離による厳格な HTML サニタイズ、外部リンク確認時の RDAP / WHOIS ドメイン年齢警告、Gemini / Vertex AI による AI メール診断（送信前プロンプトプレビュー対応）。
-- **軽量・ステートレスなマルチアカウント運用**: Java 25 仮想スレッドによるオンデマンド IMAP 接続、先読みキャッシュ・同時接続数制御、OIDC Full BFF 連携による複数サーバー／複数アカウントのワンクリック切替。
-- **閲覧・仕分け向けのマルチデバイス UI**: PC 向け 3 レイアウト切替、スマホ専用 1 ペイン UI（`/mobile/`）、他サービスからの `<wmsieve>` 形式 XML インポート／エクスポート対応。
-
-**割り切り・課題**
-- **メール作成・送信機能は最小限**: プレーンテキスト作成のみで、HTML リッチ編集・インライン画像貼り付け・署名・送信取り消し・予約送信・アドレス帳（宛先補完）は未実装。
-- **閲覧・検索の制約**: スレッド（会話）表示はなく時系列一覧のみ。検索は選択中フォルダー単体への IMAP `SEARCH` ベースで、全フォルダー横断検索や詳細条件（添付有無・サイズ・To/Cc 指定等）は未対応。
-- **接続要件の厳格さ**: 送信は SMTPS（465 SSL）固定で STARTTLS（587）非対応。接続先サーバーも管理者側の事前定義前提で、ユーザーが UI から任意サーバーを追加する汎用クライアント用途は想定外。
-- **リアルタイム性・オフライン非対応**: ステートレス設計のため IMAP IDLE（プッシュ受信）や Web Push 通知には非対応（定期ポーリング方式）。PWA の Service Worker は静的シェルのみキャッシュするため、オフライン閲覧は不可。
-- **その他**: 振り分けはクライアント操作起点（サーバー側自動実行なし、永続化には Redis が実質必須）。PGP / S/MIME の復号・検証やカレンダー招待（`.ics`）は未対応。
-
-### システム構成としての評価
-
-**強み**
-- **超低コストで運用できる単一プロセス・クラウド構成**: RDB やマネージド Redis を置かず、アプリ＋Redis サイドカー（S3 / GCS へ `dump.rdb` を同期永続化）で待機費を最小化。GCP（Cloud Run 直接 IAP・0 台自動停止）と AWS（ECS Fargate + Cloudflared Quick Tunnel・自動停止）の Terraform 定義、および AppCDS＋ZGC による起動最適化を実装。
-- **セキュリティ・サプライチェーン対策の徹底**: RFC 10017 Full BFF、AES-256-GCM によるセッション内資格情報・Vault 暗号化（鍵ローテーション対応）、Origin 検証・レート制限・IMAP デバッグログ秘匿化に加え、コンテナイメージの `@sha256` 固定、GitHub Actions の 40 桁コミット SHA 固定、Gradle 依存関係検証（`verification-metadata.xml`）、CI での Trivy 脆弱性ゲート・CycloneDX SBOM 生成を整備。
-- **検証しやすいバックエンド設計とドキュメント**: `MailClient`・キャッシュ・AI プロバイダ等のインターフェース分離、インメモリ／Redis の切替、約 9,500 行のバックエンド単体テスト、および `docs/` の体系的な仕様書群。
-
-**割り切り・課題**
-- **静的 SPA に対する Next.js 採用の重さ（Vite + React / 本来の Next.js 構成との比較）**: 本番では `output: 'export'` の完全静的 SPA として Spring Boot に同居させており、SSR・Server Components・API Routes といった Next.js 本来のサーバー機能は利用していない。
-  - **本来の Next.js（Node.js サーバー常駐）を活かす場合のトレードオフ**:
-    - *Next.js（SSR/BFF）＋ Spring Boot の 2 層構成*: 初期描画のチラつき解消やサーバー側リダイレクトが可能になる一方、Node.js コンテナ追加によるメモリ・運用コスト・通信ホップが増え、SEO 不要かつ操作中心のメールクライアントでは費用対効果が合いにくい。
-    - *Next.js フルスタック単体構成*: TypeScript 1 本・単一コンテナに統一できる一方、Java 25 仮想スレッドや Jakarta Mail ベースのバックエンド実装資産を手放すことになる。
-  - **結論**: 「Spring Boot 単一プロセス・最小コスト」を前提とする本アプリでは静的 SPA への割り切り自体が合理的であり、その前提であれば **Vite + React** の方が軽量・高速でアップデート追従や Vitest 導入もシンプルにできる余地がある（現状は `next` / `react` / `react-dom` の最小依存に留めており、将来的な移行コスト自体は低い）。
-- **単一インスタンス前提の設計**: サイドカー Redis＋S3/GCS スナップショット同期やインメモリのレート制限／接続数リミッターは 1 台稼働が前提であり、水平スケールには外部マネージド Redis 等への移行が必要。またキャッシュと永続データ（振り分けルール・Vault）が同一 RDB に同居しているため、異常終了時に直近数分間の更新が欠損するリスクがある。
-- **認証・OIDC 基盤の自前実装**: Spring Security を使わず軽量に自前実装している反面、新規エンドポイント追加時の認証チェック漏れリスクや、JWT 署名検証（RSA 系のみ対応）の保守責務をアプリ側で負う構造。
-- **フロントエンドのテスト不在と一部モジュールの肥大化**: バックエンドに比べてフロントエンドの自動テスト（単体・E2E）が未整備。また `useMailViewer.ts`・`page.tsx`・`mobile/page.tsx` や `MailController.kt`・`MailClient.kt` に責務が集中気味。
-- **可観測性は最小限**: `/actuator/health` やデバッグ画面・テキストログ中心で、構造化ログ・メトリクス収集・分散トレースは未導入。

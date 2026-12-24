@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useRef, useCallback } from 'react';
 import { MailSummary } from '../types/mail';
 

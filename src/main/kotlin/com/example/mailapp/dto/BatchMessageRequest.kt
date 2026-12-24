@@ -69,5 +69,6 @@ data class BatchMessageRequest(
     /**
      * フォルダー全件対象フラグ（all: true）かどうかを判定する
      */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     fun isAllMessages(): Boolean = all == true
 }
