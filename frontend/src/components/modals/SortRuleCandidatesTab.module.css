@@ -1,0 +1,107 @@
+.empty {
+  padding: 24px 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-secondary);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.domainInfo {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rank {
+  min-width: 24px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.domain {
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.addedBadge {
+  padding: 1px 6px;
+  border: 1px solid var(--accent-color);
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.count {
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.addButton {
+  padding: 3px 8px;
+  font-size: 0.74rem;
+}
+
+.addButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ratioTrack {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--bg-subtle);
+}
+
+.ratioBar {
+  height: 100%;
+  background-color: var(--accent-color, #2563eb);
+}
+
+.omitted {
+  padding: 6px 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  text-align: center;
+}

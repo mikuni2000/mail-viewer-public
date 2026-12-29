@@ -1,0 +1,47 @@
+.appUser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-body);
+  font-size: 0.85rem;
+}
+
+.logoutButton {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.oauthSection {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.oauthLead {
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.oauthButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oauthButton {
+  border-color: var(--border-color);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+}

@@ -1,0 +1,180 @@
+.backdrop {
+  padding: 14px;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: 88dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.closeButton {
+  font-size: 1.05rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.error {
+  padding: 9px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.sectionLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.folderLabel {
+  composes: sectionLabel;
+  margin-bottom: 6px;
+}
+
+.conditionList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.condition {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-secondary);
+}
+
+.conditionInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+}
+
+.fieldSelect {
+  composes: control;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+}
+
+.valueInput {
+  composes: control;
+  flex: 1;
+  min-width: 160px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}
+
+.folderSelect {
+  composes: control;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+}
+
+.caseOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.caseOption:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.removeButton {
+  padding: 5px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.addButton {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--accent-color, #2563eb);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cancelButton {
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.submitButton {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: var(--accent-color, #2563eb);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}

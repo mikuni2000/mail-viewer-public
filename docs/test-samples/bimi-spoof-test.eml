@@ -1,0 +1,23 @@
+Return-Path: <attacker@evil-sender.example>
+Authentication-Results: fake-relay.attacker.example;
+    spf=fail;
+    dkim=fail;
+    dmarc=fail (p=REJECT) header.from=trusted-bank.example;
+    bimi=pass header.d=trusted-bank.example
+BIMI-Location: v=BIMI1; l=https://example.com/spoofed-brand-logo.svg;
+X-BIMI-Location: v=BIMI1; l=https://example.com/spoofed-brand-logo.svg;
+From: "Trusted Bank (Spoofed)" <no-reply@trusted-bank.example>
+To: "Mail Viewer User" <user@example.com>
+Subject: [Security Test] Spoofed BIMI-Location Header Verification
+Date: Mon, 16 Nov 2026 14:45:00 +0900
+Message-ID: <bimi-spoof-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+これは BIMI-Location / X-BIMI-Location ヘッダーを勝手に付与してブランドロゴを騙る
+なりすまし攻撃（BIMI偽装）に対する防御テスト用メールです。
+
+送信者が勝手に BIMI-Location と偽の bimi=pass を付けていますが、
+信頼できるサーバーの DKIM=PASS かつ DMARC/BIMI=PASS を満たしていないため、
+一覧画面でも詳細画面でも BIMI ロゴが表示されなければ正常です。

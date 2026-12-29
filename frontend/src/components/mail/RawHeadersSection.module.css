@@ -1,0 +1,38 @@
+/* 「閉じる」「詳細」を重ねて置き、切り替えてもボタンの幅を変えない */
+.hiddenLabel {
+  visibility: hidden;
+}
+
+.panel {
+  margin: 10px 0 4px;
+}
+
+.registration {
+  font-weight: normal;
+}
+
+.newDomainChip {
+  margin-left: 4px;
+}
+
+.unavailable {
+  color: var(--text-muted);
+}
+
+.rawHeaders {
+  margin-top: 10px;
+}
+
+.rawHeadersLoading {
+  padding: 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.toolbarActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
