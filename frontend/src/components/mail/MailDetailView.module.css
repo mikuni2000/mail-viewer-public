@@ -1,0 +1,26 @@
+.mobileLoading {
+  padding: 60px 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.spinner {
+  margin-bottom: 12px;
+}
+
+.mobileSpinner {
+  margin: 0 auto 12px;
+}
+
+.error {
+  color: #ef4444;
+}
+
+.mobileError {
+  padding: 24px 16px;
+  color: #ef4444;
+}
+
+.backAction {
+  margin-top: 16px;
+}

@@ -1,0 +1,49 @@
+.badges {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge.compact {
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.68rem;
+}
+
+.bars {
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 3px;
+}
+
+.track {
+  width: 38px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: rgba(148, 163, 184, 0.28);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}

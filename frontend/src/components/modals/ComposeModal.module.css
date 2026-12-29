@@ -1,0 +1,12 @@
+.noticeButton {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.attachButton {
+  gap: 4px;
+}
+
+.sendButton {
+  gap: 5px;
+}

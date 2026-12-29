@@ -1,0 +1,112 @@
+.backdrop {
+  padding: 12px;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  height: 88dvh;
+  max-height: 88dvh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ruleCount {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.closeButton {
+  font-size: 1.15rem;
+}
+
+.error {
+  flex-shrink: 0;
+  margin: 12px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  font-size: 0.85rem;
+}
+
+.loading {
+  flex: 1;
+  padding: 46px 16px;
+  overflow-y: auto;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.candidatesTab {
+  flex: 1;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.footerButton {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.saveButton {
+  composes: footerButton;
+  font-weight: 600;
+}
+
+.saveButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.saveOnlyButton {
+  composes: saveButton;
+  padding: 7px 12px;
+}

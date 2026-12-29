@@ -1,0 +1,253 @@
+.backdrop {
+  background-color: rgba(0, 0, 0, 0.65);
+}
+
+.dialog {
+  padding: 22px;
+}
+
+.centered {
+  text-align: center;
+}
+
+.phase {
+  animation: phaseFadeIn 0.15s ease-out;
+}
+
+@keyframes phaseFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 事前確認 */
+.dangerTitle {
+  color: #ef4444;
+}
+
+.message {
+  margin-bottom: 20px;
+  color: var(--text-secondary, #475569);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cancelButton {
+  padding: 8px 16px;
+  font-size: 0.88rem;
+}
+
+.confirmButton {
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.dangerButton {
+  composes: confirmButton;
+  border: none;
+  background-color: #ef4444;
+}
+
+/* 処理中 */
+.processingIcon {
+  margin-bottom: 8px;
+  font-size: 1.8rem;
+}
+
+.processingTitle {
+  margin: 0 0 8px;
+  color: var(--text-primary, #1e293b);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.processingNote {
+  margin: 0 0 20px;
+  color: var(--text-muted, #64748b);
+  font-size: 0.85rem;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 5px;
+  background-color: var(--bg-secondary, #e2e8f0);
+}
+
+.progressBar {
+  height: 100%;
+  background-color: var(--primary, #3b82f6);
+  transition: width 0.2s ease-out;
+}
+
+.aborting {
+  background-color: #f59e0b;
+}
+
+.progressCount {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  color: var(--text-secondary, #475569);
+  font-size: 0.85rem;
+}
+
+.moveCounts {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: -12px;
+  margin-bottom: 20px;
+  color: var(--text-muted, #64748b);
+  font-size: 0.82rem;
+}
+
+.moved {
+  color: #10b981;
+}
+
+.skipped {
+  color: #f59e0b;
+}
+
+.failed {
+  color: #ef4444;
+}
+
+.abortButton {
+  padding: 8px 20px;
+  font-size: 0.88rem;
+}
+
+.abortButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 処理結果 */
+.resultHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.resultIcon {
+  font-size: 1.4rem;
+}
+
+.resultTitle {
+  margin: 0;
+  color: var(--text-primary, #1e293b);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.summary {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.summaryCard {
+  padding: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  background-color: var(--input-bg, #f8fafc);
+  text-align: center;
+}
+
+.summaryLabel {
+  margin-bottom: 4px;
+  color: var(--text-muted, #64748b);
+  font-size: 0.75rem;
+}
+
+.summaryValue {
+  color: var(--text-primary, #1e293b);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.movedValue {
+  composes: summaryValue;
+  color: #10b981;
+}
+
+.skippedValue {
+  composes: summaryValue;
+  color: var(--text-muted, #64748b);
+}
+
+.failedValue {
+  composes: summaryValue;
+  color: #ef4444;
+}
+
+.failureNote {
+  margin: 0 0 20px;
+  color: var(--text-secondary, #475569);
+  font-size: 0.88rem;
+}
+
+.breakdown {
+  margin-bottom: 20px;
+}
+
+.breakdownTitle {
+  margin-bottom: 8px;
+  color: var(--text-secondary, #475569);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.breakdownList {
+  max-height: 160px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  background-color: var(--input-bg, #f8fafc);
+}
+
+.breakdownRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  border-bottom: 1px dashed var(--border-color, #e2e8f0);
+  font-size: 0.88rem;
+}
+
+.breakdownFolder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary, #1e293b);
+  font-weight: 500;
+}
+
+.breakdownCount {
+  color: var(--primary, #3b82f6);
+  font-weight: 600;
+}
+
+.closeButton {
+  padding: 8px 22px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
