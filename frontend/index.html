@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />
+    <meta name="description" content="React &amp; Spring Boot による IMAP メールビューア" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mail Viewer" />
+    <title>IMAPメールビューア</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="icon" href="/icons/icon-512.png" sizes="512x512" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" type="image/png" />
+    <script>
+      (function(){try{var t=localStorage.getItem('mail_viewer_theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.setAttribute('data-theme','dark');document.documentElement.removeAttribute('data-light-theme');}else{document.documentElement.setAttribute('data-theme','light');var v=t==='light-orange'?'orange':t==='light-gray'?'gray':'blue';document.documentElement.setAttribute('data-light-theme',v);}var f=localStorage.getItem('mail_viewer_font_size')||'medium';document.documentElement.setAttribute('data-font-size',f);}catch(e){}})();
+    </script>
+    <script>
+      (function(){try{var p=window.location.pathname;if(p!=='/'&&p!=='/index.html')return;if(sessionStorage.getItem('mail_viewer_force_pc')==='1')return;var m=/Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&window.innerWidth<=768);if(m){document.documentElement.style.visibility='hidden';window.location.replace('/mobile/'+(window.location.search||''));}}catch(e){}})();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/entries/main.tsx"></script>
+  </body>
+</html>

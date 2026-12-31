@@ -1,0 +1,63 @@
+.networkLogLink {
+  cursor: pointer;
+}
+
+.error {
+  color: #ef4444;
+}
+
+.lastPolled {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.accountInfo {
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.accountInfo.mobile {
+  gap: 10px;
+}
+
+.quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quotaTrack {
+  display: inline-block;
+  width: 48px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--border-color);
+}
+
+.mobile .quotaTrack {
+  width: 40px;
+}
+
+.quotaFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--accent-color);
+}
+
+.quotaWarning {
+  color: #f59e0b;
+}
+
+.quotaCritical {
+  color: #ef4444;
+}
+
+.quotaWarning .quotaFill,
+.quotaCritical .quotaFill {
+  background-color: currentColor;
+}

@@ -1,0 +1,7 @@
+.selectAll {
+  margin-right: 8px;
+}
+
+.selectAll.mobile {
+  margin-right: 4px;
+}

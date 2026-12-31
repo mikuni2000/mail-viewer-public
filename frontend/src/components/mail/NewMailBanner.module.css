@@ -1,0 +1,38 @@
+.banner {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.showButton {
+  flex-shrink: 0;
+}
+
+.closeButton {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  color: var(--text-primary);
+}

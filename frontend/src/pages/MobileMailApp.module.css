@@ -1,0 +1,40 @@
+.headerLeft {
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.brandName {
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.folderArea {
+  flex: 1;
+  min-width: 0;
+}
+
+.searchButton {
+  position: relative;
+}
+
+.searchArrow {
+  margin-left: 3px;
+  font-size: 9px;
+  opacity: 0.8;
+}
+
+/* スクロール位置を保つため、詳細表示中もアンマウントせずに隠す */
+.hidden {
+  display: none;
+}

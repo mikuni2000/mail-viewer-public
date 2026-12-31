@@ -1,0 +1,13 @@
+.actionBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown {
+  min-width: 185px;
+}
+
+.formatSection {
+  padding: 6px 12px;
+}

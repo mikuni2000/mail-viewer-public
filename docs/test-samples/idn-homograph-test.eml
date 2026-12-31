@@ -1,0 +1,37 @@
+From: "support@apple.com" <security-alert@xn--pple-43d.com>
+To: "Mail Viewer User" <user@example.com>
+Subject: [Security Test] IDN Homograph & Display Name Spoofing
+Date: Mon, 16 Nov 2026 14:50:00 +0900
+Message-ID: <idn-homograph-test-001@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="boundary-idn-test-001"
+
+--boundary-idn-test-001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+これは IDN ホモグラフ攻撃（見た目そっくりなキリル文字ドメイン xn--pple-43d.com）および
+表示名に別ドメインのメールアドレスを紛れ込ませたフィッシングメールの検証用サンプルです。
+
+メール一覧および詳細画面で、実際の送信元ドメイン（Punycode / 偽装ドメイン）が
+正しく判別・警告表示されることを確認してください。
+
+--boundary-idn-test-001
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>IDN Homograph Test</title>
+</head>
+<body>
+  <h2>IDN ホモグラフ・表示名偽装テスト</h2>
+  <p>From ヘッダーは <code>"support@apple.com" &lt;security-alert@xn--pple-43d.com&gt;</code> になっています。</p>
+  <p>本文内のホモグラフリンク（キリル文字の а を含む URL）をクリックした際、リンク確認モーダルで Punycode 警告が表示されるか確認してください：</p>
+  <p><a href="https://xn--pple-43d.com/login">https://аpple.com/login</a></p>
+</body>
+</html>
+
+--boundary-idn-test-001--

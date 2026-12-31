@@ -1,0 +1,11 @@
+/*
+ * グローバルCSSはすべて global レイヤーに置く。レイヤー外の CSS Modules (*.module.css) が
+ * 詳細度や読み込み順に関係なく優先されるため、部品側で上書きの工夫をしなくてよい。
+ * 例外: !important だけは優先順位が逆転し、global レイヤー側が勝つ。
+ */
+@import "./themes.css" layer(global);
+@import "./mail-list.css" layer(global);
+@import "./mail-detail.css" layer(global);
+@import "./mobile.css" layer(global);
+@import "./components.css" layer(global);
+@import "./compose.css" layer(global);
