@@ -35,7 +35,7 @@ dependencies {
     implementation("org.eclipse.angus:angus-mail")
     implementation("org.jsoup:jsoup:1.24.1")
     implementation("com.google.auth:google-auth-library-oauth2-http:1.61.0")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
