@@ -1,0 +1,8 @@
+.error {
+  color: #ef4444;
+}
+
+/* 読み込みと高さ調整が終わると useMailIframe が style.opacity = '1' にして表示する */
+.frame {
+  opacity: 0;
+}

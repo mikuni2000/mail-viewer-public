@@ -1,0 +1,43 @@
+.trigger {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  width: 38%;
+  max-width: 220px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--input-bg);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.decided {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* 行の高さを決めておかないと、日本語と英字でフォントが変わり、欄の高さがそろわない */
+.label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popup {
+  min-width: var(--anchor-width);
+}
+
+.item {
+  gap: 8px;
+}
+
+.item[data-selected] {
+  font-weight: 700;
+}

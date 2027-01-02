@@ -1,0 +1,60 @@
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: clamp(2px, 0.8vw, 4px);
+  padding: 4px 6px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-detail-header);
+}
+
+.bar button {
+  flex: 1 1 0%;
+  gap: 3px;
+  height: 44px;
+  min-width: 0;
+  padding: 4px 2px;
+  /* 文字サイズ「大」や幅の狭い端末でも、ラベルが収まる大きさに抑える */
+  font-size: min(0.82rem, 3.8vw);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bar button:active:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.bar button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.skip:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skip:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+  }
+}
+
+.bar .iconButton {
+  flex: 0 0 clamp(34px, 10vw, 44px);
+  width: auto;
+  padding: 4px;
+}

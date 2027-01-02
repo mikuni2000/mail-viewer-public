@@ -1,0 +1,33 @@
+.viewport {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 狭い画面では PC レイアウトの幅を保ったまま縮小する。倍率と高さは style で渡す */
+.shell.scaled {
+  width: 960px;
+  transform-origin: top left;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.searchArrow {
+  margin-left: 3px;
+  font-size: 9px;
+  opacity: 0.8;
+}

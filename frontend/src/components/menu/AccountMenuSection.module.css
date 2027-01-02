@@ -1,0 +1,40 @@
+.itemLeft {
+  flex: 1;
+  overflow: hidden;
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.username {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 使用中のアカウントは切り替え不要のため無効 になる */
+.switchItem[data-disabled] {
+  background-color: var(--bg-active);
+  font-weight: 700;
+  cursor: default;
+}
+
+.activeIcon {
+  color: var(--accent-color);
+}
+
+.removeItem[data-disabled] {
+  background-color: transparent;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.removeLabel {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

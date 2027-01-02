@@ -1,0 +1,27 @@
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.indicator {
+  position: fixed;
+  bottom: 8px;
+  left: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background-color: var(--bg-card);
+  box-shadow: var(--logo-shadow);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  /* 下にあるメールやページ移動のボタンを、そのまま押せるようにする */
+  pointer-events: none;
+  /* すぐ終わる通信ではちらつかないよう、少し続いたときだけ見せる */
+  animation: appear 0.15s ease 0.4s backwards;
+}

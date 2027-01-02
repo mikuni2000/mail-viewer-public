@@ -1,0 +1,45 @@
+/* 「閉じる」が収まる幅（3文字と少しの余裕）を外側で確保し、切り替えても隣のボタンを動かさない。押せる範囲は文字の幅のままにする */
+.toggleSlot {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 3.2em;
+  font-size: 0.76rem;
+}
+
+.link {
+  font-size: 0.76rem;
+}
+
+.panel {
+  margin: 10px 0 4px;
+}
+
+.registration {
+  font-weight: normal;
+}
+
+.newDomainChip {
+  margin-left: 4px;
+}
+
+.unavailable {
+  color: var(--text-muted);
+}
+
+.rawHeaders {
+  margin-top: 10px;
+}
+
+.rawHeadersLoading {
+  padding: 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.toolbarActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}

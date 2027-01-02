@@ -1,0 +1,44 @@
+.message {
+  padding: 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.message.mobile {
+  padding: 40px 16px;
+}
+
+.error {
+  padding: 24px;
+  color: #ef4444;
+}
+
+.error.mobile {
+  padding: 24px 16px;
+}
+
+/* 印の有無で日付の位置がずれないよう、幅は残して隠す */
+.notCached {
+  visibility: hidden;
+}
+
+.dateGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@container mail-list (min-width: 640px) {
+  .dateGroup {
+    order: 3;
+    margin-left: 4px;
+  }
+}
+
+@container mobile-mail-list (min-width: 800px) {
+  .dateGroup {
+    order: 3;
+    margin-left: 4px;
+  }
+}

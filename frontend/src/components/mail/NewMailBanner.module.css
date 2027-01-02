@@ -1,0 +1,41 @@
+.banner {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  /* 白い文字が読めるよう、どのテーマでも --primary より濃い色を使う */
+  background-color: var(--primary-hover);
+  color: var(--text-inverse);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.showButton {
+  flex-shrink: 0;
+}
+
+.closeButton {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .closeButton:hover {
+    background-color: color-mix(in srgb, currentColor 20%, transparent);
+  }
+}

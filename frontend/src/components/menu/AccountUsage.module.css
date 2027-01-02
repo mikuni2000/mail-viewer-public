@@ -1,0 +1,49 @@
+.usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  /* 選択中のアカウントの濃い背景の上でも読める色にし、太字は引き継がない */
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.track {
+  display: inline-block;
+  width: 48px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--accent-color);
+}
+
+.warning {
+  color: var(--avatar-warning-text);
+  font-weight: 700;
+}
+
+.critical {
+  color: var(--avatar-fail-text);
+  font-weight: 700;
+}
+
+.warning .fill,
+.critical .fill {
+  background-color: currentColor;
+}

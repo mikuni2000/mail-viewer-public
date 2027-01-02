@@ -1,0 +1,202 @@
+.backdrop {
+  padding: 12px;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  height: 88dvh;
+  max-height: 88dvh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.xmlMenuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.error {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-height: 30%;
+  margin: 12px 14px 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 6px;
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.addButton {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  /* タブの切り替えや行の開閉で、選択欄の位置がずれないよう、常に出しておく */
+  overflow-y: scroll;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 46px 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.message p {
+  margin: 0;
+}
+
+.progress {
+  width: min(320px, 100%);
+  accent-color: var(--accent-color);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  padding-left: calc(8px + var(--depth, 0) * 18px);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.88rem;
+}
+
+/* 下に続くものがない行には、区切り線を引かない */
+.body > .row:last-child,
+.list:last-child > .row:last-child {
+  border-bottom: none;
+}
+
+/* 段が深い行ほど、字下げと背景色を強くして見分けられるようにする */
+.depth1 {
+  background-color: color-mix(in srgb, var(--accent-color) 7%, transparent);
+}
+
+.depth2 {
+  background-color: color-mix(in srgb, var(--accent-color) 16%, transparent);
+}
+
+.toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+
+button.toggle {
+  cursor: pointer;
+}
+
+.closedIcon {
+  transform: rotate(-90deg);
+}
+
+.sender {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.moreButton {
+  display: block;
+  margin: 12px auto;
+}
+
+.note {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.dispatchOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}

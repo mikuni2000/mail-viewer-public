@@ -1,0 +1,16 @@
+.button {
+  position: relative;
+  min-width: 0;
+}
+
+/* 長いフォルダー名だけを省略し、「へ戻る」は必ず見せる */
+.label {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

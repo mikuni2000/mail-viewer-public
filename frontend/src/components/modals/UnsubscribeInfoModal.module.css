@@ -1,0 +1,56 @@
+/* 配信停止モーダル */
+.unsubscribeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.unsubscribeBody p {
+  margin: 0;
+}
+
+.notice {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.method {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.methodName {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.targetLabel {
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.targetValue {
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-body);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  word-break: break-all;
+  user-select: text;
+}
+
+.closeButton {
+  font-size: 0.88rem;
+}

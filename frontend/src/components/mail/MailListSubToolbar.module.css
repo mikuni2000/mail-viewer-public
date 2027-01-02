@@ -1,0 +1,13 @@
+/* 文字とまわりの余白も押せるようにする */
+.selectAll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px; /* 操作ボタンの有無で高さが変わり、一覧が上下に動くのを防ぐ */
+  padding-right: 4px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.2; /* フォントによって文字が min-height より高くなるのを防ぐ */
+  white-space: nowrap;
+  cursor: pointer;
+}
